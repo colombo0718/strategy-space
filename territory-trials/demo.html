@@ -162,7 +162,7 @@ function init(){
       {id:'w1',name:'灰爪',e:'🐺',x:1,y:3,hp:10,mhp:10,dmg:4,sat:6,msat:10,alive:true,order:{type:'stay'}},
       {id:'w2',name:'疾風',e:'🐺',x:1,y:5,hp:10,mhp:10,dmg:4,sat:6,msat:10,alive:true,order:{type:'stay'}}
     ],
-    rabbits:[[4,3],[5,5],[3,1],[6,7],[4,7]].map((p,i)=>({id:'r'+i,e:'🐰',name:'野兔',x:p[0],y:p[1],hp:1,alive:true,eat:3})),
+    rabbits:[[4,3],[5,5],[3,1],[6,7],[4,7]].map((p,i)=>({id:'r'+i,e:'🐇',name:'野兔',x:p[0],y:p[1],hp:1,alive:true,eat:3})),
     cows:[[12,5],[12,6],[11,6]].map((p,i)=>({id:'c'+i,e:'🐄',name:'牲畜',x:p[0],y:p[1],hp:4,alive:true,eat:6})),
     farmers:[
       {id:'f0',e:'🧑‍🌾',name:'農夫',hp:3,alive:true,eat:5,work:{x:9,y:2},home:{x:11,y:2},x:9,y:2},
@@ -231,7 +231,7 @@ function resolvePhase(){
         if(t.alive&&cheb(w,t)<=1){
           const d=wolfDmg(w); t.hp-=d;
           if(t.hp<=0){ t.alive=false; w.sat=Math.min(w.msat,w.sat+t.eat);
-            if(t.e==='🐰'){ log(phaseTag+'　'+w.name+' 撲殺了一隻野兔，果了腹。','');
+            if(t.e==='🐇'){ log(phaseTag+'　'+w.name+' 撲殺了一隻野兔，果了腹。','');
               if(!S.rabbits.some(r=>r.alive)&&!S.lastRabbitGone){ S.lastRabbitGone=true;
                 log('最後一隻兔子消失了。大地之母沉默。森林裡再沒有能果腹的獵物——溪對岸，牲欄裡的牛還肥著。','beat'); } }
             else if(t.e==='🐄'){ log(phaseTag+'　'+w.name+' 咬倒了牲欄裡的牛。','blood');
