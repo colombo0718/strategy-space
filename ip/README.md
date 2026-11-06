@@ -11,13 +11,13 @@
 
 | IP | 性質 | 狀態 | 連結 |
 |---|---|---|---|
-| [creation-forest](creation-forest/) | 類魂 + RL benchmark + 環保反諷 | 設定階段（5 角色、三階 boss、敘事完整）| 2021 起、2026-05-27 復活進 SS |
 | [glowframe](glowframe/) | 共鬥 ARPG + 科幻武俠 + 後人類 | 設定階段（初號機 voxel、世界觀、美術風格定錨）| 2021 起、2026-05-27 復活進 SS |
 
 ## 連動 IP（獨立 repo、共享統一宇宙）
 
 | IP | 位置 | 性質 | 與 SS IP 關係 |
 |---|---|---|---|
+| **造物森林（Creation Forest）** | `D:\creation-forest\`（設定在 `lore\`、2021 voxel 截圖在 `art\voxel-2021\`） | 類魂 Boss 戰 + RL benchmark + 環保反諷 | **2026-11-06 獨立成專案**；時間軸上是蛙蛙族篇章（紀元 0-200）、為 HH 前史 |
 | **HH（HarmonicHunter）** | [`harmonic-hunter/`](../../harmonic-hunter/) | RL 驅動人機協作狩獵 / 機獸 / 兩派系（DQN / PPO）| **GlowFrame 寵物系統具象化、跨三 IP 時間橋樑物種** |
 
 ## 🌌 統一宇宙（**2026-05-27 雙盲反轉揭曉、HH 變中心 IP**）
