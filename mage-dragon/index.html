@@ -821,6 +821,7 @@ details.dashboard-card.locked > summary::before {
                         <select id="mageA-mode">
                             <option value="manual">手動</option>
                             <option value="smart">智能</option>
+                            <option value="tree">決策樹（上傳 JSON）</option>
                         </select>
                     </label>
                     <div class="dashboard-field">
@@ -962,6 +963,8 @@ details.dashboard-card.locked > summary::before {
     </nav>
 
     <script src="https://unpkg.com/peerjs@1/dist/peerjs.min.js"></script>
+    <script src="kev_tree_executor.js"></script>
+    <script src="tree-kit.js"></script>
     <script>
 const tabButtons = document.querySelectorAll(".tab-btn");
 const panels = document.querySelectorAll(".panel");
@@ -1567,7 +1570,7 @@ function gsSetActive() {
     btn.textContent = '送出';
     btn.disabled = false;
     btn.style.background = '';
-    const smartA = gs && mageAModeEl.value === 'smart';
+    const smartA = gs && ['smart', 'tree'].includes(mageAModeEl.value);
     document.getElementById('player-input').placeholder = smartA
         ? '法師A 由 AI 操控，可傳訊息給隊友…'
         : '輸入 0–3 選招，或傳訊息給隊友…';
@@ -1605,7 +1608,15 @@ function gsStart() {
         appendMessage('system', '⚠️ P2P 連線已中斷，請重新產生邀請碼再開始。');
         return;
     }
+    if (mageAModeEl.value === 'tree' && p2pRole !== 'guest') {
+        const errs = TreeKit.treeErrors();
+        if (errs.length) {
+            appendMessage('system', '⚠️ 法師A 是「決策樹」模式，但決策檔有問題：' + errs[0] + (errs.length > 1 ? `（另有 ${errs.length - 1} 項，見右側「🌳 決策檔」）` : ''));
+            return;
+        }
+    }
     gsInit();
+    if (mageAModeEl.value === 'tree' && p2pRole !== 'guest') TreeKit.beginGame();
     gsSetActive();
     gsLockDashboard();
     document.getElementById('battle-log-body').innerHTML = '';
@@ -1648,6 +1659,17 @@ function gsTurnStart() {
         } else {
             appendMessage('hint', `回合 ${gs.turn}｜${MAGE_STATES[gs.mageA.action]} 即將施放，等待其他行動…`);
         }
+    } else if (mageAModeEl.value === 'tree') {
+        appendMessage('hint', '法師A（決策樹）正在查 Kev…');
+        TreeKit.decideForMageA(gs).then(r => {
+            pending.mageA = r.action;
+            appendMessage('hint', `法師A 決策樹選擇：${MAGE_STATES[r.action]}${r.entry.error ? '（⚠️ ' + r.entry.error + '）' : ''}`);
+            gsCheckReady();
+        }).catch(err => {
+            console.error('[TreeKit] 失敗，改出 0:', err);
+            pending.mageA = 0;
+            gsCheckReady();
+        });
     } else if (mageAModeEl.value === 'smart') {
         appendMessage('hint', '法師A正在思考…');
         callMageALLM(false).then(result => {
@@ -1683,7 +1705,7 @@ function gsTurnStart() {
         // ★ 隊友「聽完你的話才出手」：不在回合開頭決策（原本在此立刻呼叫 → 它決定時
         //    還看不到你這回合說的話 → 永遠不配合）。改由玩家出招/喊話後觸發 askAlly()。
         if (bForced) { pending.mageB = 0; gsCheckReady(); }
-        else if (aDead || aForced || mageAModeEl.value === 'smart') askAlly(false);
+        else if (aDead || aForced || ['smart', 'tree'].includes(mageAModeEl.value)) askAlly(false);
         // ↑ 玩家這回合不能出招或本身是AI → 沒有人類輸入會來、立刻問隊友（否則卡死）
     } else {
         setTimeout(() => {
@@ -1886,6 +1908,7 @@ function gsReveal() {
     const DR_CALLS = ['⭕ ……', `👃 吸氣（${gs.dragon.chargeTurns}/2）`, '✋ 緩緩抬起利爪……', '🔥 噴火！', '💥 爪擊！'];
     appendMessage('dragon', DR_CALLS[gs.dragon.action]);
     msgs.forEach(m => appendMessage('system', m));
+    TreeKit.onResolve(logEntry, msgs, gs);
     // 腳本龍情境台詞：關鍵事件必說、過場55%、低血每局一次
     if ((dragonArchetypeEl.value || '').split('-')[0] !== 'llm') {
         const dAct = gs.dragon.action;
@@ -1925,6 +1948,7 @@ function gsReveal() {
 
     if (over) {
         gs.phase = 'game_over';
+        TreeKit.onGameOver(over, gs);
         over === 'win' ? gs.stats.wins++ : gs.stats.losses++;
         // 補一行最終狀態到戰報、讓玩家看到死亡 HP 不是程式卡住
         gsAppendLog('END',
@@ -2001,7 +2025,7 @@ function handlePlayerInput() {
     }
 
     // Host / 單機路徑
-    const mageAIsManual = mageAModeEl.value !== 'smart';
+    const mageAIsManual = !['smart', 'tree'].includes(mageAModeEl.value);
     if (isDigit && gs && gs.phase === 'choosing' && pending.mageA === null && mageAIsManual) {
         const input = parseInt(raw);
         pending.mageA = input;
@@ -2225,6 +2249,9 @@ document.getElementById("join-game").addEventListener("click", () => {
     if (!code) return;
     p2pJoin(code);
 });
+
+// ── 決策檔（外部 AI）卡片：見 tree-kit.js ──
+TreeKit.initUI(() => gs);
 </script>
 <script>
 // ═══ OpenMoji 顯示層（SS 部署版加掛、遊戲邏輯零改動）═══

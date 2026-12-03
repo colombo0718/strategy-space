@@ -1,0 +1,39 @@
+{
+  "format_version": "1.0",
+  "version": "1",
+  "game": "mage-dragon",
+  "goal": "與隊友合作擊敗惡龍，避免兩名法師同時倒下",
+  "description": "法師鬥惡龍最小示範樹：先判斷龍是否即將出手，再選防禦或進攻招式。供 JS 執行器端到端測試用。",
+  "entry_node": "dragon_threat",
+  "nodes": {
+    "dragon_threat": {
+      "type": "noul",
+      "state_fields": ["dragon.action", "dragon.chargeTurns"],
+      "question": "規則：龍必須先蓄力才能攻擊（吸氣2回合→噴火，抬手1回合→爪擊，沒蓄力就無法攻擊）。目前龍動作代碼 {{dragon.action}}（0=沒蓄力 1=吸氣 2=抬手），已蓄力 {{dragon.chargeTurns}} 回合。龍下一回合有攻擊能力嗎？",
+      "fallback": false,
+      "confidence_threshold": 0.5,
+      "terminal": false,
+      "transitions": { "true": "pick_defense", "false": "pick_offense" }
+    },
+    "pick_defense": {
+      "type": "choice",
+      "state_fields": ["me.hp", "ally.hp", "ally.action"],
+      "question": "龍快要攻擊了。我 HP {{me.hp}}/5、隊友 HP {{ally.hp}}/5、隊友狀態代碼 {{ally.action}}。本回合該詠唱哪一招？",
+      "options": { "0": "無動作", "2": "詠唱護盾", "3": "詠唱補血" },
+      "fallback": "2",
+      "confidence_threshold": 0.0,
+      "terminal": true,
+      "action_template": { "action": "$answer" }
+    },
+    "pick_offense": {
+      "type": "choice",
+      "state_fields": ["me.hp", "ally.hp", "ally.action", "dragon.hp"],
+      "question": "龍暫無威脅。惡龍 HP {{dragon.hp}}/20、我 HP {{me.hp}}/5、隊友 HP {{ally.hp}}/5、隊友狀態代碼 {{ally.action}}。本回合該詠唱哪一招？",
+      "options": { "0": "無動作", "1": "詠唱閃電", "3": "詠唱補血" },
+      "fallback": "1",
+      "confidence_threshold": 0.0,
+      "terminal": true,
+      "action_template": { "action": "$answer" }
+    }
+  }
+}
