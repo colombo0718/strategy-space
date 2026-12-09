@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="assets/openmoji/1F6E0-FE0F.svg">
+<title>Shadow Protocol · 關卡編輯器</title>
+<style>
+  :root{ --green:#0f0; --green-dim:#0a0; --mint:#d8ffd6; --cyan:#0ff; --magenta:#f0f; --yellow:#ff0; --bg:#0a0a0b; }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{ background:radial-gradient(1200px 620px at 50% -12%, #17181a 0%, var(--bg) 60%); color:var(--mint);
+    min-height:100vh; padding:16px; font-family: ui-sans-serif, system-ui, "Noto Color Emoji","Segoe UI Emoji", Arial; }
+  h1{ color:var(--green); letter-spacing:3px; font-size:20px; text-shadow:0 0 12px rgba(0,255,0,.4); margin-bottom:2px }
+  .sub{ color:#7fce9e; font-size:12px; margin-bottom:14px }
+  .sub a{ color:#7fce9e }
+  .layout{ display:flex; gap:20px; flex-wrap:wrap; align-items:flex-start }
+  .left{ flex:0 0 auto } .right{ flex:1; min-width:300px; max-width:520px }
+  #stage{ border:1px solid var(--green); box-shadow:0 0 22px rgba(0,255,0,.2); border-radius:6px; cursor:crosshair }
+  .panel{ background:#202327; border:1px solid var(--green-dim); border-radius:10px; padding:12px 14px; margin-bottom:12px }
+  .panel h2{ color:var(--green); font-size:13px; letter-spacing:2px; margin-bottom:9px; font-family:ui-monospace,monospace }
+  .tools{ display:flex; flex-wrap:wrap; gap:6px }
+  .tool{ background:#17191c; border:1px solid var(--green-dim); color:#8fd7ab; border-radius:7px; padding:7px 9px;
+    font-size:13px; cursor:pointer; transition:.12s; display:flex; align-items:center; gap:5px }
+  .tool:hover{ border-color:var(--cyan); color:var(--cyan) }
+  .tool.on{ border-color:var(--green); color:var(--green); box-shadow:0 0 9px rgba(0,255,0,.35); background:#0e1c12 }
+  .row{ display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin:6px 0; font-size:12px; color:#8fd7ab }
+  .row label{ color:#7fce9e }
+  input,select{ background:#17191c; border:1px solid var(--green-dim); color:var(--mint); border-radius:5px; padding:4px 7px; font-size:12px; font-family:inherit }
+  input[type=number]{ width:58px } input[type=text]{ width:150px }
+  .btn{ background:#202327; border:1px solid var(--green); color:var(--green); border-radius:7px; padding:6px 12px; font-size:13px; cursor:pointer; transition:.12s }
+  .btn:hover{ box-shadow:0 0 10px rgba(0,255,0,.4) }
+  .btn.cyan{ border-color:var(--cyan); color:var(--cyan) } .btn.cyan:hover{ box-shadow:0 0 10px rgba(0,255,255,.4) }
+  .btn.mag{ border-color:var(--magenta); color:var(--magenta) }
+  #status{ font-family:ui-monospace,monospace; font-size:13px; line-height:1.6 }
+  #status .ok{ color:var(--cyan) } #status .bad{ color:var(--magenta) } #status .warn{ color:var(--yellow) }
+  #status .sec{ font-size:22px; font-weight:800 }
+  textarea{ width:100%; height:120px; background:#17191c; border:1px solid var(--green-dim); color:#9fe6bd;
+    border-radius:6px; padding:8px; font-family:ui-monospace,Consolas,monospace; font-size:11px; resize:vertical }
+  .hint{ color:#5a8f6e; font-size:11px; margin-top:6px }
+  .swatch{ display:inline-block; width:11px;height:11px; border-radius:2px; vertical-align:middle; margin-right:3px }
+  img.moji{ width:1.4em; height:1.4em; vertical-align:-0.3em; }
+</style>
+<script src="vendor/konva-9.3.22.min.js"></script>
+<script src="js/engine.js"></script>
+</head>
+<body>
+  <h1><img class="moji" src="assets/openmoji/1F6E0-FE0F.svg"> SHADOW PROTOCOL · 關卡編輯器</h1>
+  <div class="sub">手工擺關 · 即時光照預覽 · 即時安全係數（最小攻破步數）評估　—　<a href="index.html">選單</a>　<a href="game.html?ch=1&lv=1">試玩範例</a></div>
+
+  <div class="layout">
+    <div class="left">
+      <div id="stage"></div>
+      <div class="hint">左鍵放置目前工具　右鍵＝擦除　<img class="moji" src="assets/openmoji/1F977.svg">起點與<img class="moji" src="assets/openmoji/1F6AA.svg">脫身點為單一（重放會移動）</div>
+    </div>
+
+    <div class="right">
+      <div class="panel">
+        <h2>工具</h2>
+        <div class="tools" id="tools"></div>
+        <div class="row" id="opt-bulb" style="display:none">
+          <label>燈泡半徑 r</label>
+          <select id="bulbR"><option>1</option><option selected>2</option><option>3</option><option>4</option></select>
+        </div>
+        <div class="row" id="opt-dir" style="display:none">
+          <label>朝向</label>
+          <select id="dirSel"><option value="6">↑ 北</option><option value="0" selected>→ 東</option><option value="2">↓ 南</option><option value="4">← 西</option></select>
+          <span id="opt-guard" style="display:none"><label>類型</label>
+          <select id="guardType"><option value="patrol">巡邏</option><option value="sleep">瞌睡</option></select></span>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2>安全係數評估器</h2>
+        <div id="status">—</div>
+      </div>
+
+      <div class="panel">
+        <h2>關卡設定</h2>
+        <div class="row">
+          <label>章</label><input type="number" id="ch" value="1" min="1">
+          <label>關</label><input type="number" id="lv" value="1" min="1">
+          <label>名稱</label><input type="text" id="name" value="新關卡">
+        </div>
+        <div class="row">
+          <label>寬</label><input type="number" id="cols" value="11" min="4" max="24">
+          <label>高</label><input type="number" id="rows" value="9" min="4" max="20">
+          <button class="btn" id="applyGrid">套用尺寸</button>
+        </div>
+        <div class="row">
+          <label>惡意封包</label><input type="number" id="packet" value="0" min="0">
+          <label>煙霧彈</label><input type="number" id="smoke" value="0" min="0">
+          <label><input type="checkbox" id="exitNull" checked> 拿到資料即勝（無脫身點）</label>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2>匯出 / 匯入 / 試玩</h2>
+        <div class="row">
+          <button class="btn cyan" id="btnTest">▶ 試玩本關</button>
+          <button class="btn" id="btnCopy"><img class="moji" src="assets/openmoji/1F4CB.svg"> 複製 JSON</button>
+          <button class="btn" id="btnDl"><img class="moji" src="assets/openmoji/1F4BE.svg"> 下載 .json</button>
+          <button class="btn" id="btnImport"><img class="moji" src="assets/openmoji/1F4E5.svg"> 匯入</button>
+          <button class="btn mag" id="btnClear"><img class="moji" src="assets/openmoji/1F9F9.svg"> 清空</button>
+        </div>
+        <textarea id="json" spellcheck="false"></textarea>
+        <div class="hint">複製上面整行貼進 campaign.js 即成官方關卡（minSteps 已自動填入）。匯入：貼 JSON 後按「匯入」。</div>
+      </div>
+    </div>
+  </div>
+
+<script>
+// ── OpenMoji 圖示（版權+跨裝置一致性考量，不吃系統 emoji 字型，統一用同一套向量圖）──
+const OPENMOJI_CODES = { wall:"1F9F1", bulb:"1F4A1", data:"1F4DC", ninja:"1F977", exit:"1F6AA", laser:"1F526", guard:"1F46E", erase:"1F9F9" };
+const OPENMOJI = {};
+Object.entries(OPENMOJI_CODES).forEach(([name,code])=>{
+  const img = new Image();
+  img.onload = ()=>{ if(propsL){ propsL.batchDraw(); unitL.batchDraw(); } };
+  img.src = `assets/openmoji/${code}.svg`;
+  OPENMOJI[name] = img;
+});
+function moji(code){ return `<img class="moji" src="assets/openmoji/${code}.svg">`; }
+
+const WALL='wall', BULB='bulb', DATA='data', NINJA='ninja', EXIT='exit', LASER='laser', GUARD='guard';
+const DIRVEC={0:[1,0],2:[0,1],4:[-1,0],6:[0,-1]};
+const TOOLS=[
+  {k:"ninja",ic:"ninja",nm:"起點"},{k:"data",ic:"data",nm:"資料"},{k:"exit",ic:"exit",nm:"脫身點"},
+  {k:"wall",ic:"wall",nm:"防火牆"},{k:"bulb",ic:"bulb",nm:"燈泡(監控)"},{k:"laser",ic:"laser",nm:"雷射"},
+  {k:"guard",ic:"guard",nm:"警衛"},{k:"erase",ic:"erase",nm:"擦除"},
+];
+
+// ── 關卡資料 ──
+let L = blank();
+function blank(){ return { ch:1, lv:1, name:"新關卡", grid:{cols:11,rows:9},
+  ninja:{x:1,y:7,dir:0}, data:[{x:8,y:2}], exit:null, walls:[], bulbs:[], lasers:[], guards:[],
+  tools:{packet:0,smoke:0} }; }
+
+let tool="wall";
+const $=id=>document.getElementById(id);
+
+// ── 工具列 ──
+const tbox=$("tools");
+TOOLS.forEach(t=>{ const d=document.createElement("div"); d.className="tool"+(t.k===tool?" on":"");
+  d.innerHTML=`${moji(OPENMOJI_CODES[t.ic])} ${t.nm}`; d.onclick=()=>{ tool=t.k; syncToolUI(); }; d.dataset.k=t.k; tbox.appendChild(d); });
+function syncToolUI(){
+  document.querySelectorAll(".tool").forEach(e=>e.classList.toggle("on",e.dataset.k===tool));
+  $("opt-bulb").style.display = tool==="bulb"?"flex":"none";
+  const needDir = tool==="laser"||tool==="guard";
+  $("opt-dir").style.display = needDir?"flex":"none";
+  $("opt-guard").style.display = tool==="guard"?"inline":"none";
+}
+syncToolUI();
+
+// ── Konva 舞台 ──
+let stage, gridL, lightL, propsL, unitL, CELL;
+function buildStage(){
+  const COLS=L.grid.cols, ROWS=L.grid.rows;
+  CELL=Math.min(48, Math.floor(640/Math.max(COLS,ROWS)));
+  if(stage) stage.destroy();
+  stage=new Konva.Stage({container:"stage",width:COLS*CELL,height:ROWS*CELL});
+  gridL=new Konva.Layer({listening:false}); lightL=new Konva.Layer({listening:false});
+  propsL=new Konva.Layer({listening:false}); unitL=new Konva.Layer({listening:false});
+  stage.add(gridL,lightL,propsL,unitL);
+  stage.on("mousedown tap",e=>{
+    const p=stage.getPointerPosition(); const x=Math.floor(p.x/CELL), y=Math.floor(p.y/CELL);
+    if(x<0||y<0||x>=COLS||y>=ROWS) return;
+    if(e.evt && e.evt.button===2) apply("erase",x,y); else apply(tool,x,y);
+  });
+  const el=stage.container(); el.oncontextmenu=ev=>ev.preventDefault();
+}
+function emoji(x,y,name,s=0.62){
+  const size = CELL*s;
+  return new Konva.Image({x:x*CELL+(CELL-size)/2, y:y*CELL+(CELL-size)/2, width:size, height:size, image:OPENMOJI[name], listening:false});
+}
+
+// ── 光照 / 雷射（與 game.html 同邏輯）──
+const lineCells = SP.lineCells;   // 規則在 js/engine.js
+function computeHazard(){
+  const COLS=L.grid.cols, ROWS=L.grid.rows;
+  const wall=new Set(L.walls.map(w=>w[0]+","+w[1]));
+  const lit=SP.lightCells(L,new Set()).lit;
+  const beam=new Set();
+  for(const z of L.lasers){ const v=DIRVEC[z.dir]||[1,0]; let x=z.x+v[0],y=z.y+v[1];
+    while(x>=0&&y>=0&&x<COLS&&y<ROWS&&!wall.has(x+","+y)){ beam.add(x+","+y); x+=v[0]; y+=v[1]; } }
+  return {wall,lit,beam};
+}
+
+// ── BFS 安全係數：最小攻破步數（收齊所有資料[→脫身點]）──
+function solve(){
+  const COLS=L.grid.cols, ROWS=L.grid.rows;
+  const {wall,lit,beam}=computeHazard();
+  const blocked=(x,y)=> wall.has(x+","+y)||lit.has(x+","+y)||beam.has(x+","+y);
+  const warns=[];
+  if(L.data.length===0) warns.push(`尚未放置資料 ${moji("1F4DC")}`);
+  if(blocked(L.ninja.x,L.ninja.y)) warns.push(`起點 ${moji("1F977")} 位在光/牆/雷射上`);
+  L.data.forEach((d,i)=>{ if(wall.has(d.x+","+d.y)) warns.push(`資料#${i+1} 在牆上`);
+    else if(lit.has(d.x+","+d.y)||beam.has(d.x+","+d.y)) warns.push(`資料#${i+1} 被光/雷射照到（站不上去）`); });
+  const exit = (!L.exit)?null:L.exit;
+  if(exit && blocked(exit.x,exit.y)) warns.push(`脫身點 ${moji("1F6AA")} 被光/牆封住`);
+
+  // 步數用遊戲同一套規則（js/engine.js）求解；雷射束當作不能踩的格子。遊戲只認第一份資料、沒有脫身點。
+  if(L.data.length>1) warns.push("遊戲只以第一份資料判勝，其餘資料不影響過關");
+  if(exit) warns.push("遊戲目前沒有脫身點規則，脫身點不影響過關");
+  let steps=null;
+  if(L.data.length>0 && !blocked(L.ninja.x,L.ninja.y) && !wall.has(L.data[0].x+","+L.data[0].y)){
+    const r=SP.solve(L,{extraBlocked:beam}); steps=r?r.steps:null;
+  }
+  return {steps,warns,lit,beam,wall};
+}
+
+// ── 重繪 + 狀態 ──
+function redraw(){
+  const {steps,warns,lit,beam}=solve();
+  const COLS=L.grid.cols, ROWS=L.grid.rows, W=COLS*CELL, H=ROWS*CELL;
+  gridL.destroyChildren(); lightL.destroyChildren(); propsL.destroyChildren(); unitL.destroyChildren();
+  gridL.add(new Konva.Rect({x:0,y:0,width:W,height:H,fill:"#35383c"}));
+  for(let r=0;r<=ROWS;r++) gridL.add(new Konva.Line({points:[0,r*CELL,W,r*CELL],stroke:"#0a0",strokeWidth:1,opacity:.5}));
+  for(let c=0;c<=COLS;c++) gridL.add(new Konva.Line({points:[c*CELL,0,c*CELL,H],stroke:"#0a0",strokeWidth:1,opacity:.5}));
+  lit.forEach(k=>{ const [x,y]=k.split(",").map(Number); lightL.add(new Konva.Rect({x:x*CELL,y:y*CELL,width:CELL,height:CELL,fill:"rgba(255,255,0,.28)"})); });
+  beam.forEach(k=>{ const [x,y]=k.split(",").map(Number); lightL.add(new Konva.Rect({x:x*CELL,y:y*CELL,width:CELL,height:CELL,fill:"rgba(255,80,80,.30)"})); });
+  for(const b of L.bulbs){ const cx=b.x*CELL+CELL/2, cy=b.y*CELL+CELL/2;
+    lightL.add(new Konva.Circle({x:cx,y:cy,radius:CELL*.85,fillRadialGradientStartPoint:{x:0,y:0},fillRadialGradientEndPoint:{x:0,y:0},
+      fillRadialGradientStartRadius:0,fillRadialGradientEndRadius:CELL*.85,
+      fillRadialGradientColorStops:[0,"rgba(255,255,0,.5)",1,"rgba(255,255,0,0)"]})); }
+  L.walls.forEach(w=>{propsL.add(new Konva.Rect({x:w[0]*CELL,y:w[1]*CELL,width:CELL,height:CELL,fill:"#3d2222",stroke:"#2a1515",strokeWidth:1,listening:false}));propsL.add(emoji(w[0],w[1],WALL,1.4));});
+  L.bulbs.forEach(b=>{ propsL.add(emoji(b.x,b.y,BULB,0.86));
+    propsL.add(new Konva.Text({x:b.x*CELL,y:b.y*CELL+CELL*.5,width:CELL,align:"center",text:"r"+b.r,fontSize:CELL*.24,fill:"#ff0",listening:false})); });
+  L.lasers.forEach(z=>propsL.add(emoji(z.x,z.y,LASER,0.86)));
+  L.guards.forEach(g=>propsL.add(emoji(g.x,g.y,GUARD,0.86)));
+  L.data.forEach(d=>propsL.add(emoji(d.x,d.y,DATA,0.86)));
+  if(L.exit) propsL.add(emoji(L.exit.x,L.exit.y,EXIT,0.86));
+  // 起點
+  unitL.add(new Konva.Rect({x:L.ninja.x*CELL+3,y:L.ninja.y*CELL+3,width:CELL-6,height:CELL-6,stroke:"#0ff",strokeWidth:2,cornerRadius:6,shadowColor:"#0ff",shadowBlur:8}));
+  unitL.add(emoji(L.ninja.x,L.ninja.y,NINJA,0.86));
+  stage.draw();
+
+  // 狀態面板
+  const st=$("status"); let h="";
+  if(steps!=null){ h+=`<div class="ok sec">✓ 最小攻破 ${steps} 步</div>`;
+    h+=`<div class="ok">安全係數：${steps} 步能被攻破（步數越高越難攻破）</div>`; }
+  else h+=`<div class="bad sec">✗ 無解</div><div class="bad">目前配置下、路徑被光/牆/雷射完全封死</div>`;
+  if(warns.length) h+=`<div class="warn">${moji("26A0-FE0F")} ${warns.join("；")}</div>`;
+  h+=`<div style="color:#5a8f6e;font-size:11px;margin-top:4px"><span class="swatch" style="background:rgba(255,255,0,.5)"></span>監控光區　<span class="swatch" style="background:rgba(255,80,80,.5)"></span>雷射束　踏入即暴露</div>`;
+  st.innerHTML=h;
+  L.minSteps = steps;
+  syncExport();
+}
+
+// ── 放置工具 ──
+function apply(t,x,y){
+  const key=(a)=>a.x===x&&a.y===y;
+  const rmWall=()=>{ L.walls=L.walls.filter(w=>!(w[0]===x&&w[1]===y)); };
+  if(t==="erase"){
+    rmWall(); L.bulbs=L.bulbs.filter(b=>!key(b)); L.lasers=L.lasers.filter(z=>!key(z));
+    L.guards=L.guards.filter(g=>!key(g)); L.data=L.data.filter(d=>!key(d));
+    if(L.exit&&key(L.exit)) L.exit=null;
+  } else if(t==="ninja"){ L.ninja.x=x; L.ninja.y=y;
+  } else if(t==="data"){ if(L.data.some(key)) L.data=L.data.filter(d=>!key(d)); else L.data.push({x,y});
+  } else if(t==="exit"){ L.exit=(L.exit&&key(L.exit))?null:{x,y}; $("exitNull").checked=!L.exit;
+  } else if(t==="wall"){ if(L.walls.some(w=>w[0]===x&&w[1]===y)) rmWall(); else L.walls.push([x,y]);
+  } else if(t==="bulb"){ if(L.bulbs.some(key)) L.bulbs=L.bulbs.filter(b=>!key(b)); else L.bulbs.push({x,y,r:+$("bulbR").value});
+  } else if(t==="laser"){ if(L.lasers.some(key)) L.lasers=L.lasers.filter(z=>!key(z)); else L.lasers.push({x,y,dir:+$("dirSel").value});
+  } else if(t==="guard"){ if(L.guards.some(key)) L.guards=L.guards.filter(g=>!key(g));
+      else L.guards.push({x,y,dir:+$("dirSel").value,type:$("guardType").value,path:[],fov:{angle:90,range:4}}); }
+  redraw();
+}
+
+// ── 設定同步 ──
+function syncMetaFromInputs(){
+  L.ch=+$("ch").value; L.lv=+$("lv").value; L.name=$("name").value;
+  L.tools.packet=+$("packet").value; L.tools.smoke=+$("smoke").value;
+  if($("exitNull").checked) L.exit=null;
+  redraw();
+}
+["ch","lv","name","packet","smoke","exitNull"].forEach(id=>$(id).addEventListener("change",syncMetaFromInputs));
+$("applyGrid").onclick=()=>{ const c=Math.max(4,Math.min(24,+$("cols").value)), r=Math.max(4,Math.min(20,+$("rows").value));
+  L.grid.cols=c; L.grid.rows=r;
+  L.walls=L.walls.filter(w=>w[0]<c&&w[1]<r); L.bulbs=L.bulbs.filter(b=>b.x<c&&b.y<r);
+  L.lasers=L.lasers.filter(z=>z.x<c&&z.y<r); L.guards=L.guards.filter(g=>g.x<c&&g.y<r);
+  L.data=L.data.filter(d=>d.x<c&&d.y<r);
+  if(L.exit&&(L.exit.x>=c||L.exit.y>=r)) L.exit=null;
+  L.ninja.x=Math.min(L.ninja.x,c-1); L.ninja.y=Math.min(L.ninja.y,r-1);
+  buildStage(); redraw(); };
+
+function pushInputs(){ $("ch").value=L.ch; $("lv").value=L.lv; $("name").value=L.name;
+  $("cols").value=L.grid.cols; $("rows").value=L.grid.rows;
+  $("packet").value=L.tools.packet; $("smoke").value=L.tools.smoke; $("exitNull").checked=!L.exit; }
+
+// ── 匯出 / 匯入 ──
+function levelObj(){ return { ch:L.ch, lv:L.lv, name:L.name, grid:L.grid, ninja:L.ninja,
+  data:L.data, exit:L.exit, walls:L.walls, bulbs:L.bulbs, lasers:L.lasers, guards:L.guards,
+  tools:L.tools, minSteps:L.minSteps }; }
+function syncExport(){ const o=levelObj(); $("json").value=`"${L.ch}-${L.lv}": ${JSON.stringify(o)},`; }
+$("btnCopy").onclick=()=>{ navigator.clipboard.writeText($("json").value); $("btnCopy").textContent="✓ 已複製"; setTimeout(()=>$("btnCopy").innerHTML=`${moji("1F4CB")} 複製 JSON`,1200); };
+$("btnDl").onclick=()=>{ const o=levelObj(); const blob=new Blob([JSON.stringify(o,null,1)],{type:"application/json"});
+  const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download=`level_${L.ch}-${L.lv}.json`; a.click(); };
+$("btnImport").onclick=()=>{ let t=$("json").value.trim(); const i=t.indexOf("{"), j=t.lastIndexOf("}");
+  if(i<0||j<0){ alert("找不到 JSON 物件"); return; }
+  try{ const o=JSON.parse(t.slice(i,j+1));
+    L=Object.assign(blank(),o); L.grid=o.grid||L.grid; L.ninja=o.ninja||L.ninja; L.tools=o.tools||{packet:0,smoke:0};
+    L.data=o.data||[]; L.walls=o.walls||[]; L.bulbs=o.bulbs||[]; L.lasers=o.lasers||[]; L.guards=o.guards||[]; L.exit=o.exit||null;
+    pushInputs(); buildStage(); redraw();
+  }catch(e){ alert("解析失敗："+e.message); } };
+$("btnClear").onclick=()=>{ if(confirm("清空目前關卡？")){ L=blank(); pushInputs(); buildStage(); redraw(); } };
+$("btnTest").onclick=()=>{ localStorage.setItem("sp_testlevel", JSON.stringify(levelObj())); window.open("game.html?test=1","_blank"); };
+
+// ── 啟動 ──
+pushInputs(); buildStage(); redraw();
+</script>
+</body>
+</html>

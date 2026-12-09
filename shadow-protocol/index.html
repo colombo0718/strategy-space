@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="assets/openmoji/1F977.svg">
+<title>Shadow Protocol · 關卡選擇</title>
+<style>
+  :root{
+    --green:#0f0; --green-dim:#0a0; --mint:#d8ffd6;
+    --cyan:#0ff; --magenta:#f0f; --yellow:#ff0; --bg:#0a0a0b;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    background:radial-gradient(1200px 620px at 50% -12%, #17181a 0%, var(--bg) 60%);
+    color:var(--mint); min-height:100vh; padding:26px 16px 60px;
+    font-family: ui-sans-serif, system-ui, "Noto Color Emoji","Segoe UI Emoji", Arial;
+  }
+  header{text-align:center; margin-bottom:14px}
+  h1{color:var(--green); letter-spacing:5px; font-size:30px; text-shadow:0 0 16px rgba(0,255,0,.45)}
+  .sub{color:#7fce9e; font-size:13px; letter-spacing:2px; margin-top:6px}
+  .tagline{color:#5a8f6e; font-size:12px; margin-top:8px}
+  .wrap{max-width:900px; margin:0 auto}
+
+  /* 手動 / 二周目 切換 */
+  .modes{display:flex; gap:10px; justify-content:center; margin:18px 0 24px}
+  .mode{
+    background:#202327; border:1px solid var(--green-dim); color:#7fce9e; border-radius:8px;
+    padding:8px 16px; font-size:13px; cursor:pointer; transition:.14s; display:flex; gap:6px; align-items:center; justify-content:center; flex:0 0 190px;
+  }
+  .mode.active{border-color:var(--green); color:var(--green); box-shadow:0 0 12px rgba(0,255,0,.3)}
+  .mode.locked{opacity:.5; cursor:not-allowed}
+  .mode small{color:#5a8f6e; font-size:10px}
+
+  .chap{
+    display:flex; gap:16px; align-items:center; position:relative;
+    background:#202327; border:1px solid var(--green-dim); border-radius:12px;
+    padding:16px 18px; margin-bottom:14px; transition:.14s;
+  }
+  .chap:hover{border-color:var(--green); box-shadow:0 0 14px rgba(0,255,0,.2)}
+  .chap .ic{font-size:44px; line-height:1; width:56px; text-align:center; flex:0 0 auto}
+  .chap .body{flex:1; min-width:0}
+  .chap .top{display:flex; align-items:baseline; gap:10px}
+  .chap .cn{font-family:ui-monospace,monospace; color:var(--green-dim); font-size:12px}
+  .chap .nm{font-size:17px; font-weight:700; color:var(--mint)}
+  .chap .cc{font-size:12px; color:#8fd7ab; margin-top:3px}
+  .chap .cc b{color:var(--cyan)}
+  .chap .prog{margin-left:auto; font-family:ui-monospace,monospace; font-size:12px; color:#7fce9e; flex:0 0 auto}
+  /* 10 關的點 */
+  .dots{display:flex; gap:5px; margin-top:10px; flex-wrap:wrap}
+  .dot{
+    width:24px;height:24px;border-radius:6px; display:flex;align-items:center;justify-content:center;
+    font-size:11px; font-family:ui-monospace,monospace; text-decoration:none;
+    border:1px solid var(--green-dim); color:#5a8f6e; background:#17191c; transition:.12s;
+  }
+  a.dot{border-color:var(--green); color:var(--green); box-shadow:0 0 6px rgba(0,255,0,.25)}      /* 可按＝亮綠 */
+  a.dot:hover{border-color:var(--cyan); color:var(--cyan); box-shadow:0 0 10px rgba(0,255,255,.55)} /* 游標碰＝亮青 */
+  .dot.done{border-color:var(--yellow); color:var(--yellow); background:#161400; box-shadow:none}   /* 已通關＝黃 */
+  a.dot.done:hover{border-color:var(--cyan); color:var(--cyan)}
+  .dot.lock{opacity:.4}
+  .chap.locked{opacity:.5; filter:grayscale(.4)}
+  .chap.locked .clock{position:absolute; right:18px; top:16px; font-size:24px}
+  .more{margin-top:30px}
+  .more h2{color:var(--green); font-size:15px; letter-spacing:3px; font-family:ui-monospace,Consolas,monospace; border-left:3px solid var(--green); padding-left:10px; margin-bottom:4px}
+  .more .desc{color:#6fb890; font-size:12px; padding-left:13px; margin-bottom:14px}
+  .bigcard{position:relative; display:flex; gap:18px; align-items:center; background:#202327; border:1px dashed var(--green-dim); border-radius:12px; padding:20px 22px; margin-bottom:12px; opacity:.72}
+  .bigcard .ic{font-size:44px; width:56px; text-align:center; flex:0 0 auto}
+  .bigcard .nm{font-size:18px; font-weight:700; color:var(--mint)}
+  .bigcard .cc{font-size:12px; color:#8fd7ab; margin-top:4px}
+  .bigcard .badge{position:absolute; top:10px; left:12px; font-size:10px; color:#111; background:var(--yellow); padding:1px 7px; border-radius:4px; font-weight:700}
+  /* 可進入的 bigcard：實線邊、不淡化、hover 發光 */
+  a.bigcard{opacity:1; border-style:solid; border-color:var(--green); text-decoration:none; color:inherit; cursor:pointer; transition:box-shadow .15s, transform .15s}
+  a.bigcard:hover{box-shadow:0 0 0 1px var(--green), 0 0 18px rgba(26,255,130,.28); transform:translateY(-1px)}
+  a.bigcard .badge{background:var(--green); color:#04170c}
+  .bigcard .clock{margin-left:auto; font-size:26px; flex:0 0 auto}
+  .foot{text-align:center; margin-top:34px; color:#5a8f6e; font-size:12px}
+  .foot .big{color:#7fce9e; font-size:13px}
+  .reset{margin-top:10px}
+  .reset button{background:#202327;border:1px solid var(--green-dim);color:#7fce9e;border-radius:6px;padding:4px 10px;font-size:11px;cursor:pointer}
+  .reset button:hover{border-color:var(--green);color:var(--green)}
+  img.moji{ width:1.3em; height:1.3em; vertical-align:-0.25em; }
+</style>
+</head>
+<body>
+<header>
+  <h1>SHADOW&nbsp;PROTOCOL</h1>
+  <div class="sub">資安大冒險 · 潛行策略</div>
+  <div class="tagline"><img class="moji" src="assets/openmoji/1F977.svg"> 你是滲透程式，闖過每一道防禦——知己知彼，才懂如何自保</div>
+</header>
+
+<div class="wrap">
+  <div class="modes" role="radiogroup" aria-label="遊玩週目">
+    <div class="mode active" role="radio" aria-checked="true" tabindex="0" data-mode="command"><img class="moji" src="assets/openmoji/1F3AE.svg"> 一週目 · 指令篇</div>
+    <div class="mode" role="radio" aria-checked="false" tabindex="0" data-mode="script"><img class="moji" src="assets/openmoji/blockly-blocks.svg"> 二週目 · 腳本篇</div>
+    <div class="mode locked" role="radio" aria-checked="false" aria-disabled="true" data-mode="ai" title="尚未開放"><img class="moji" src="assets/openmoji/1F9E0.svg"> 三週目 · 智能篇</div>
+  </div>
+
+  <div id="chaps"></div>
+
+  <section class="more">
+    <h2>更多玩法</h2>
+    <div class="desc">潛入篇（攻）練成後，換你當防守方——知己知彼的下半場。</div>
+    <a class="bigcard" href="editor.html">
+      <div class="badge">可試玩</div>
+      <div class="ic"><img class="moji" src="assets/openmoji/1F3F0.svg"></div>
+      <div>
+        <div class="nm">佈防篇 · 蓋你的主機</div>
+        <div class="cc">用破關賺的資源與道具，設計自己的防禦堡壘、守護資料（入口到每份 data 必須留通路＝可用性）</div>
+      </div>
+      <div class="clock">→</div>
+    </a>
+    <div class="bigcard">
+      <div class="badge">建置中</div>
+      <div class="ic"><img class="moji" src="assets/openmoji/2694-FE0F.svg"></div>
+      <div>
+        <div class="nm">攻城篇 · 攻防 PvP</div>
+        <div class="cc">互攻主機：你破解我的堡壘、我破解你的——知己知彼的最終試煉</div>
+      </div>
+      <div class="clock"><img class="moji" src="assets/openmoji/1F6A7.svg"></div>
+    </div>
+  </section>
+
+  <div class="foot">
+    <div class="big">指令 ＋ 腳本 ＝ 100 關（5 章 × 10 × 2 周目）· 智能篇串 LLM 後 +50</div>
+    進度存本機瀏覽器。
+    <div class="reset"><button id="resetBtn"><img class="moji" src="assets/openmoji/1F9F9.svg"> 清除進度</button></div>
+  </div>
+</div>
+
+<script>
+// ── OpenMoji 圖示（版權+跨裝置一致性考量，不吃系統 emoji 字型）──
+function moji(code){ return `<img class="moji" src="assets/openmoji/${code}.svg">`; }
+
+// ── 5 章（依設計文件 SP遊戲設計_攻防全循環，2026-07-01 章節修訂）──
+const CHAPTERS = [
+  { ic:"1F511", nm:"越牆盜鑰",     cc:"1-5 繞防火牆偷資料 → 6-10 找<b>鑰匙</b>破<b>門鎖</b>（存取控制）" },
+  { ic:"1F4A1", nm:"光網與干擾器", cc:"11-15 主機加裝<b>監控燈</b> → 16-20 用<b>惡意封包</b>精準癱瘓節點" },
+  { ic:"1F526", nm:"雷射迴廊",     cc:"線性<b>定向感應</b>：打不熄，只能打偏改向" },
+  { ic:"1F46E", nm:"巡邏突破",     cc:"讀懂<b>固定巡邏</b>、抓時間空檔（可接 Blockly）" },
+  { ic:"1F3AF", nm:"總攻核心",     cc:"<b>大面積・多資料・雙警衛</b>，綜合大考" },
+];
+const PER = 10;
+const KEY = "sp_cleared";  // 存 "c-l" 字串陣列，如 "1-3"
+let cleared = JSON.parse(localStorage.getItem(KEY) || "[]");
+const done = (c,l)=> cleared.includes(`${c}-${l}`);
+// 全域線性解鎖：第一關解鎖；某關通了才解鎖下一關
+const UNLOCK_ALL = true;   // 開發用：全解鎖、每關可點；上線改 false 恢復關卡進度鎖
+function unlocked(c,l){
+  if(UNLOCK_ALL) return true;
+  if(c===1 && l===1) return true;
+  if(l>1) return done(c,l-1);
+  return done(c-1,PER);           // 每章第一關 = 前一章最後一關通了
+}
+function chapCleared(c){ let n=0; for(let l=1;l<=PER;l++) if(done(c,l)) n++; return n; }
+function chapUnlocked(c){ return UNLOCK_ALL || c===1 || chapCleared(c-1)===PER; }
+
+const box = document.getElementById("chaps");
+CHAPTERS.forEach((ch,ci)=>{
+  const c = ci+1, cu = chapUnlocked(c), n = chapCleared(c);
+  const el = document.createElement("div");
+  el.className = "chap" + (cu ? "" : " locked");
+  let dots = "";
+  for(let l=1;l<=PER;l++){
+    const u = unlocked(c,l), d = done(c,l);
+    const cls = d ? "dot done" : (u ? "dot cur" : "dot lock");
+    dots += (u && !d) || d
+      ? `<a class="${cls}" data-ch="${c}" data-lv="${l}" href="game.html?ch=${c}&lv=${l}">${l}</a>`
+      : `<span class="${cls}">${l}</span>`;
+  }
+  el.innerHTML = `
+    <div class="ic">${moji(ch.ic)}</div>
+    <div class="body">
+      <div class="top"><span class="cn">CH.${String(c).padStart(2,"0")}</span>
+        <span class="nm">${ch.nm}</span>
+        <span class="prog">${n}/${PER}</span></div>
+      <div class="cc">${ch.cc}</div>
+      <div class="dots">${dots}</div>
+    </div>
+    ${cu ? "" : `<div class="clock">${moji("1F512")}</div>`}
+  `;
+  box.appendChild(el);
+});
+
+// ── 週目單選（radio）：選到的週目會跟著帶進關卡，進關後版面依週目不同 ──
+const OPEN_MODES = ["command", "script"];
+let mode = localStorage.getItem("sp_mode");
+if(!OPEN_MODES.includes(mode)) mode = "command";
+function applyMode(){
+  document.querySelectorAll(".mode").forEach(el=>{
+    const on = el.dataset.mode === mode;
+    el.classList.toggle("active", on); el.setAttribute("aria-checked", on ? "true" : "false");
+  });
+  document.querySelectorAll("a.dot").forEach(a=>{ a.href = `game.html?ch=${a.dataset.ch}&lv=${a.dataset.lv}&mode=${mode}`; });
+}
+function pickMode(el){
+  if(el.classList.contains("locked")) return;
+  mode = el.dataset.mode; localStorage.setItem("sp_mode", mode); applyMode();
+}
+document.querySelectorAll(".mode").forEach(el=>{
+  el.addEventListener("click", ()=>pickMode(el));
+  el.addEventListener("keydown", e=>{ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); pickMode(el); } });
+});
+applyMode();
+
+document.getElementById("resetBtn").addEventListener("click", ()=>{ localStorage.removeItem(KEY); location.reload(); });
+</script>
+</body>
+</html>

@@ -1,0 +1,17 @@
+<svg id="emoji" viewBox="0 0 72 72" xmlns="http://www.w3.org/2000/svg">
+  <defs><clipPath id="b0"><path d="M16,13L20,13L22.2,16.6L27.8,16.6L30,13L56,13Q59,13 59,16L59,31Q59,34 56,34L30,34L27.8,37.6L22.2,37.6L20,34L16,34Q13,34 13,31L13,16Q13,13 16,13Z"/></clipPath><clipPath id="b1"><path d="M16,34L20,34L22.2,37.6L27.8,37.6L30,34L56,34Q59,34 59,37L59,52Q59,55 56,55L30,55L27.8,58.6L22.2,58.6L20,55L16,55Q13,55 13,52L13,37Q13,34 16,34Z"/></clipPath></defs>
+  <g id="color">
+    <path fill="#61B2E4" d="M16,13L20,13L22.2,16.6L27.8,16.6L30,13L56,13Q59,13 59,16L59,31Q59,34 56,34L30,34L27.8,37.6L22.2,37.6L20,34L16,34Q13,34 13,31L13,16Q13,13 16,13Z"/>
+    <rect clip-path="url(#b0)" x="12" y="30" width="48" height="8.6" fill="#1E50A0"/>
+    <rect x="37" y="18.5" width="16" height="8.5" rx="2.5" fill="#FFFFFF"/>
+    <path fill="#B1CC33" d="M16,34L20,34L22.2,37.6L27.8,37.6L30,34L56,34Q59,34 59,37L59,52Q59,55 56,55L30,55L27.8,58.6L22.2,58.6L20,55L16,55Q13,55 13,52L13,37Q13,34 16,34Z"/>
+    <rect clip-path="url(#b1)" x="12" y="51" width="48" height="8.6" fill="#5C9E31"/>
+    <rect x="37" y="39.5" width="16" height="8.5" rx="2.5" fill="#FFFFFF"/>
+  </g>
+  <g id="line">
+    <path fill="none" stroke="#000000" stroke-linecap="round" stroke-linejoin="round" stroke-miterlimit="10" stroke-width="2" d="M16,13L20,13L22.2,16.6L27.8,16.6L30,13L56,13Q59,13 59,16L59,31Q59,34 56,34L30,34L27.8,37.6L22.2,37.6L20,34L16,34Q13,34 13,31L13,16Q13,13 16,13Z"/>
+    <rect fill="none" stroke="#000000" stroke-linecap="round" stroke-linejoin="round" stroke-miterlimit="10" stroke-width="2" x="37" y="18.5" width="16" height="8.5" rx="2.5"/>
+    <path fill="none" stroke="#000000" stroke-linecap="round" stroke-linejoin="round" stroke-miterlimit="10" stroke-width="2" d="M16,34L20,34L22.2,37.6L27.8,37.6L30,34L56,34Q59,34 59,37L59,52Q59,55 56,55L30,55L27.8,58.6L22.2,58.6L20,55L16,55Q13,55 13,52L13,37Q13,34 16,34Z"/>
+    <rect fill="none" stroke="#000000" stroke-linecap="round" stroke-linejoin="round" stroke-miterlimit="10" stroke-width="2" x="37" y="39.5" width="16" height="8.5" rx="2.5"/>
+  </g>
+</svg>
