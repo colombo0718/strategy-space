@@ -564,7 +564,10 @@ function doAction(a){
   else if(a==="senseObs") showObs();
 }
 window.addEventListener("keydown",e=>{
-  if(e.key==="r"||e.key==="R"){ location.reload(); return; }
+  if(e.ctrlKey||e.metaKey||e.altKey) return;
+  const t=e.target;   // 在輸入框、積木欄位編輯器、下拉選單裡操作時，不當成遊戲按鍵（否則打 r 會重載、打 w/a/s/d 會被攔截）
+  if(t && (t.tagName==="INPUT"||t.tagName==="TEXTAREA"||t.tagName==="SELECT"||t.isContentEditable||(t.closest && t.closest(".blocklyWidgetDiv,.blocklyDropDownDiv,.blocklyHtmlInput")))) return;
+  if(e.key==="r"||e.key==="R"){ if(MODE!=="script") location.reload(); return; }   // 腳本篇不讓一個鍵清掉整份積木；要重來請按「重來」
   if(MODE==="command"){
     if(e.key==="Enter"){ e.preventDefault(); sendCommand(); return; }
     if(e.key==="Backspace"){ e.preventDefault(); undoQueue(); return; }
@@ -901,6 +904,21 @@ forBlock["sp_obs_count"]    = () => ["api.obsCount()", ORD];
 forBlock["sp_slot"]         = b => [b.getFieldValue("SLOT"), ORD_ATOM];
 forBlock["sp_obs_get"]      = b => [`api.obs(${idx(b)}, "${b.getFieldValue("FIELD")}")`, ORD];
 forBlock["sp_obj"]          = b => [b.getFieldValue("OBJ"), ORD_ATOM];
+// ── 函式積木：裡面的動作積木會產生 await，所以函式要宣告成 async function、呼叫端也要 await ──
+(function patchProcedures(){
+  const AWAIT = gen.Order?.AWAIT ?? gen.ORDER_AWAIT ?? ORD;
+  ["procedures_defnoreturn","procedures_defreturn"].forEach(t=>{
+    const orig = forBlock[t]; if(!orig) return;
+    forBlock[t] = function(block, g){
+      const r = orig.call(this, block, g);
+      const k = "%" + g.getProcedureName(block.getFieldValue("NAME"));
+      if(g.definitions_ && g.definitions_[k]) g.definitions_[k] = g.definitions_[k].replace(/(^|\n)function /, "$1async function ");
+      return r;
+    };
+  });
+  const oc = forBlock.procedures_callreturn;   // procedures_callnoreturn 會呼叫它，所以兩種呼叫都涵蓋
+  if(oc) forBlock.procedures_callreturn = function(block, g){ const r = oc.call(this, block, g); return ["await " + r[0], AWAIT]; };
+})();
 // 舊版 Blockly（沒有 .forBlock）走這條相容路徑
 if(!gen.forBlock || gen.forBlock === forBlock){
   Object.keys(forBlock).filter(k=>k.startsWith("sp_")).forEach(k=>{ gen[k] = forBlock[k]; });
@@ -924,7 +942,7 @@ const api = {
   turnRight: async ()=>{ if(over||scriptAbort) throw new ScriptStopped(); turn(2); await sleep(180); },
   shoot: async ()=>{ if(over||scriptAbort) throw new ScriptStopped(); shoot(); await sleep(280); },
   obsCount: ()=>observation().length,
-  obs: (i,f)=>{ const r=observation()[i]; return r ? r[f] : -1; },
+  obs: (i,f)=>{ const r=observation()[i]; return r ? r[f] : (f==="lit" ? false : -1); },   // 沒有這一筆：有光＝假、其他＝-1（-1 在條件裡會被當成真）
 };
 
 const btnRun = document.getElementById("btnRun"), btnStop = document.getElementById("btnStop");

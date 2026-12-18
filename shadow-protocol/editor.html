@@ -288,7 +288,7 @@ function pushInputs(){ $("ch").value=L.ch; $("lv").value=L.lv; $("name").value=L
 // ── 匯出 / 匯入 ──
 function levelObj(){ return { ch:L.ch, lv:L.lv, name:L.name, grid:L.grid, ninja:L.ninja,
   data:L.data, exit:L.exit, walls:L.walls, bulbs:L.bulbs, lasers:L.lasers, guards:L.guards,
-  tools:L.tools, minSteps:L.minSteps }; }
+  tools:L.tools, minSteps:L.minSteps, keys:L.keys, locks:L.locks, limits:L.limits, hint:L.hint }; }
 function syncExport(){ const o=levelObj(); $("json").value=`"${L.ch}-${L.lv}": ${JSON.stringify(o)},`; }
 $("btnCopy").onclick=()=>{ navigator.clipboard.writeText($("json").value); $("btnCopy").textContent="✓ 已複製"; setTimeout(()=>$("btnCopy").innerHTML=`${moji("1F4CB")} 複製 JSON`,1200); };
 $("btnDl").onclick=()=>{ const o=levelObj(); const blob=new Blob([JSON.stringify(o,null,1)],{type:"application/json"});

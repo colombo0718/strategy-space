@@ -139,13 +139,14 @@
   </section>
 
   <div class="foot">
-    <div class="big">指令 ＋ 腳本 ＝ 100 關（5 章 × 10 × 2 周目）· 智能篇串 LLM 後 +50</div>
+    <div class="big" id="footBig">5 章 × 10 關 · 四個週目</div>
     進度存本機瀏覽器。
     <div style="margin-top:8px">遊戲裡的入侵是虛構的。現實中，未經允許進入別人的電腦是違法的。</div>
     <div class="reset"><button id="resetBtn"><img class="moji" src="assets/openmoji/1F9F9.svg"> 清除進度</button></div>
   </div>
 </div>
 
+<script src="campaign.js"></script>
 <script src="js/story.js"></script>
 <script>
 // ── OpenMoji 圖示（版權+跨裝置一致性考量，不吃系統 emoji 字型）──
@@ -173,15 +174,19 @@ function unlocked(c,l){
 }
 function chapCleared(c){ let n=0; for(let l=1;l<=PER;l++) if(done(c,l)) n++; return n; }
 function chapUnlocked(c){ return UNLOCK_ALL || c===1 || chapCleared(c-1)===PER; }
+// 只有 campaign.js 裡真的有資料的關卡才能點（第 3～5 章還沒建置）
+const built = (c,l)=> typeof CAMPAIGN!=="undefined" && !!CAMPAIGN[`${c}-${l}`];
+const chapBuilt = c => { for(let l=1;l<=PER;l++) if(built(c,l)) return true; return false; };
 
+document.getElementById("footBig").textContent = `5 章 × 10 關 · 四個週目（目前已開放 ${Object.keys(CAMPAIGN).length} 關）`;
 const box = document.getElementById("chaps");
 CHAPTERS.forEach((ch,ci)=>{
-  const c = ci+1, cu = chapUnlocked(c), n = chapCleared(c);
+  const c = ci+1, cu = chapUnlocked(c) && chapBuilt(c), n = chapCleared(c);
   const el = document.createElement("div");
   el.className = "chap" + (cu ? "" : " locked");
   let dots = "";
   for(let l=1;l<=PER;l++){
-    const u = unlocked(c,l), d = done(c,l);
+    const u = unlocked(c,l) && built(c,l), d = done(c,l) && built(c,l);
     const cls = d ? "dot done" : (u ? "dot cur" : "dot lock");
     dots += (u && !d) || d
       ? `<a class="${cls}" data-ch="${c}" data-lv="${l}" href="game.html?ch=${c}&lv=${l}">${l}</a>`
@@ -193,11 +198,11 @@ CHAPTERS.forEach((ch,ci)=>{
       <div class="top"><span class="cn">CH.${String(c).padStart(2,"0")}</span>
         <span class="nm">${ch.nm}</span>
         ${(typeof STORY!=="undefined" && STORY.chapters[c] && STORY.chapters[c].company) ? `<span class="co">${STORY.chapters[c].company}</span>` : ""}
-        <span class="prog">${n}/${PER}</span></div>
+        <span class="prog">${chapBuilt(c) ? `${n}/${PER}` : "建置中"}</span></div>
       <div class="cc">${ch.cc}</div>
       <div class="dots">${dots}</div>
     </div>
-    ${cu ? "" : `<div class="clock">${moji("1F512")}</div>`}
+    ${(cu || !chapBuilt(c)) ? "" : `<div class="clock">${moji("1F512")}</div>`}
   `;
   box.appendChild(el);
 });
