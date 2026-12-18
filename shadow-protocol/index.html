@@ -43,6 +43,7 @@
   .chap .top{display:flex; align-items:baseline; gap:10px}
   .chap .cn{font-family:ui-monospace,monospace; color:var(--green-dim); font-size:12px}
   .chap .nm{font-size:17px; font-weight:700; color:var(--mint)}
+  .chap .co{font-size:12px; color:#ffb74d; border:1px solid #6b4a1d; border-radius:5px; padding:0 6px}
   .chap .cc{font-size:12px; color:#8fd7ab; margin-top:3px}
   .chap .cc b{color:var(--cyan)}
   .chap .prog{margin-left:auto; font-family:ui-monospace,monospace; font-size:12px; color:#7fce9e; flex:0 0 auto}
@@ -79,6 +80,22 @@
   .reset button{background:#202327;border:1px solid var(--green-dim);color:#7fce9e;border-radius:6px;padding:4px 10px;font-size:11px;cursor:pointer}
   .reset button:hover{border-color:var(--green);color:var(--green)}
   img.moji{ width:1.3em; height:1.3em; vertical-align:-0.25em; }
+  /* 手機 */
+  @media (max-width:600px){
+    body{ padding:18px 10px 40px }
+    h1{ font-size:22px; letter-spacing:3px }
+    .tagline{ padding:0 6px }
+    .modes{ flex-direction:column; align-items:stretch; gap:8px; margin:14px 0 18px }
+    .mode{ flex:0 0 auto; padding:11px 14px; font-size:14px }
+    .chap{ padding:12px; gap:10px }
+    .chap .ic{ width:40px; font-size:32px }
+    .chap .top{ flex-wrap:wrap; gap:2px 10px }
+    .chap .nm{ white-space:nowrap }
+    .dots{ gap:6px }
+    .dot{ width:30px; height:30px; font-size:12px }
+    .bigcard{ padding:30px 14px 14px; gap:12px }
+    .bigcard .ic{ width:40px }
+  }
 </style>
 </head>
 <body>
@@ -90,9 +107,10 @@
 
 <div class="wrap">
   <div class="modes" role="radiogroup" aria-label="遊玩週目">
-    <div class="mode active" role="radio" aria-checked="true" tabindex="0" data-mode="command"><img class="moji" src="assets/openmoji/1F3AE.svg"> 一週目 · 指令篇</div>
-    <div class="mode" role="radio" aria-checked="false" tabindex="0" data-mode="script"><img class="moji" src="assets/openmoji/blockly-blocks.svg"> 二週目 · 腳本篇</div>
-    <div class="mode locked" role="radio" aria-checked="false" aria-disabled="true" data-mode="ai" title="尚未開放"><img class="moji" src="assets/openmoji/1F9E0.svg"> 三週目 · 智能篇</div>
+    <div class="mode active" role="radio" aria-checked="true" tabindex="0" data-mode="play"><img class="moji" src="assets/openmoji/1F579.svg"> 一週目 · 遊玩篇</div>
+    <div class="mode" role="radio" aria-checked="false" tabindex="0" data-mode="command"><img class="moji" src="assets/openmoji/1F4DF.svg"> 二週目 · 指令篇</div>
+    <div class="mode" role="radio" aria-checked="false" tabindex="0" data-mode="script"><img class="moji" src="assets/openmoji/blockly-blocks.svg"> 三週目 · 腳本篇</div>
+    <div class="mode locked" role="radio" aria-checked="false" aria-disabled="true" data-mode="ai" title="尚未開放"><img class="moji" src="assets/openmoji/1F9E0.svg"> 四週目 · 智能篇</div>
   </div>
 
   <div id="chaps"></div>
@@ -123,10 +141,12 @@
   <div class="foot">
     <div class="big">指令 ＋ 腳本 ＝ 100 關（5 章 × 10 × 2 周目）· 智能篇串 LLM 後 +50</div>
     進度存本機瀏覽器。
+    <div style="margin-top:8px">遊戲裡的入侵是虛構的。現實中，未經允許進入別人的電腦是違法的。</div>
     <div class="reset"><button id="resetBtn"><img class="moji" src="assets/openmoji/1F9F9.svg"> 清除進度</button></div>
   </div>
 </div>
 
+<script src="js/story.js"></script>
 <script>
 // ── OpenMoji 圖示（版權+跨裝置一致性考量，不吃系統 emoji 字型）──
 function moji(code){ return `<img class="moji" src="assets/openmoji/${code}.svg">`; }
@@ -172,6 +192,7 @@ CHAPTERS.forEach((ch,ci)=>{
     <div class="body">
       <div class="top"><span class="cn">CH.${String(c).padStart(2,"0")}</span>
         <span class="nm">${ch.nm}</span>
+        ${(typeof STORY!=="undefined" && STORY.chapters[c] && STORY.chapters[c].company) ? `<span class="co">${STORY.chapters[c].company}</span>` : ""}
         <span class="prog">${n}/${PER}</span></div>
       <div class="cc">${ch.cc}</div>
       <div class="dots">${dots}</div>
@@ -182,9 +203,9 @@ CHAPTERS.forEach((ch,ci)=>{
 });
 
 // ── 週目單選（radio）：選到的週目會跟著帶進關卡，進關後版面依週目不同 ──
-const OPEN_MODES = ["command", "script"];
+const OPEN_MODES = ["play", "command", "script"];
 let mode = localStorage.getItem("sp_mode");
-if(!OPEN_MODES.includes(mode)) mode = "command";
+if(!OPEN_MODES.includes(mode)) mode = "play";
 function applyMode(){
   document.querySelectorAll(".mode").forEach(el=>{
     const on = el.dataset.mode === mode;
