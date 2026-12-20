@@ -43,10 +43,22 @@
   #storyBody .rules{ margin-top:8px; padding-top:6px; border-top:1px dashed #2f3a32; font-size:13.5px; line-height:1.7; color:#8fd7ab }
   #storyBody .rules ol{ padding-left:1.4em }
   #missionBody{ font-size:14.5px; line-height:1.75; color:var(--mint) }
-  #missionBody .mr{ display:flex; gap:8px; margin-top:2px }
-  #missionBody .mk{ flex:0 0 2.8em; color:var(--yellow); font-size:13px }
-  #missionBody .mv{ flex:1; min-width:0 }
-  #missionBody .mv img.moji{ width:1.5em; height:1.5em; vertical-align:-0.35em }
+  #missionBody .goal{ font-size:16px; font-weight:700; color:var(--mint) }
+  #missionBody .goal img.moji{ width:1.5em; height:1.5em; vertical-align:-0.35em }
+  #missionBody .rl{ margin-top:5px; color:#bfe9d0; font-size:14.5px }
+  #missionBody .rl img.moji{ width:1.45em; height:1.45em; vertical-align:-0.35em }
+  .tipBtn{ margin-top:10px; background:#202327; border:1px solid var(--green-dim); color:#7fce9e; border-radius:8px; padding:4px 10px; font-size:13px; cursor:pointer }
+  .tipBtn img.moji{ width:1.3em; height:1.3em; vertical-align:-0.3em }
+  .tipBtn.glow{ border-color:var(--yellow); color:var(--yellow); animation:tipGlow 1.4s ease-in-out infinite }
+  @keyframes tipGlow{ 0%,100%{ box-shadow:0 0 0 rgba(255,255,0,0) } 50%{ box-shadow:0 0 10px rgba(255,255,0,.6) } }
+  #tipBody{ margin-top:6px; font-size:14px; line-height:1.7; color:#bfffe0 }
+  /* 系統列：平常只看到「幫助」「重來」，其餘指令收在「⋯」選單 */
+  .sysRow{ position:relative }
+  #sysMore{ position:absolute; bottom:calc(100% + 6px); left:0; z-index:20; display:none; flex-wrap:wrap; gap:6px; max-width:100%;
+    padding:8px; background:#17191c; border:1px solid var(--green-dim); border-radius:8px; box-shadow:0 6px 20px rgba(0,0,0,.65) }
+  #sysMore.open{ display:flex }
+  /* 一週目：觀測表是給「寫程式」用的，二週目以後才出現 */
+  body[data-mode="play"] #obs, body[data-mode="play"] #sysMore [data-a="senseObs"]{ display:none }
   #infoBox{ min-height:60px; font-size:14.5px; line-height:1.7; color:var(--mint) }
   #infoBox b{ color:var(--yellow) }
   #infoBox .tag{ color:#7fce9e; font-size:11px; display:block; margin-top:3px }
@@ -220,16 +232,19 @@
         <button id="btnRun" class="key act" title="執行腳本" aria-label="執行腳本"><img class="moji" src="assets/openmoji/25B6.svg" alt=""></button>
         <button id="btnStop" class="key act" title="停止" aria-label="停止" disabled><img class="moji" src="assets/openmoji/23F9.svg" alt=""></button>
       </div>
-      <div class="kbRow">
+      <div class="kbRow sysRow">
         <span class="kbLabel">系統</span>
-        <button class="key sys" data-a="senseObs" title="list()：列出觀測表">觀測</button>
-        <button class="key sys" id="btnStory" title="story()：匿名線人的劇情">劇情</button>
-        <button class="key sys" id="btnMission" title="mission()：任務目標、規則與玩法">任務</button>
-        <button class="key sys" id="btnStatus" title="status()：步數、送出次數、封包、鑰匙">狀態</button>
         <button class="key sys" id="btnHelp" title="help()：指令說明">幫助</button>
-        <button class="key sys" id="btnClear" title="clear()：清空終端機畫面">清屏</button>
         <button class="key sys" id="btnReset" title="reset()：這一關重來（R）">重來</button>
-        <button class="key sys" id="btnExit" title="exit()：回選單">離開</button>
+        <button class="key sys" id="btnMore" title="更多系統指令" aria-haspopup="true">⋯</button>
+        <div id="sysMore">
+          <button class="key sys" data-a="senseObs" title="list()：列出觀測表">觀測</button>
+          <button class="key sys" id="btnStory" title="story()：匿名線人的劇情">劇情</button>
+          <button class="key sys" id="btnMission" title="mission()：任務目標、規則與玩法">任務</button>
+          <button class="key sys" id="btnStatus" title="status()：步數、送出次數、封包、鑰匙">狀態</button>
+          <button class="key sys" id="btnClear" title="clear()：清空終端機畫面">清屏</button>
+          <button class="key sys" id="btnExit" title="exit()：回選單">離開</button>
+        </div>
       </div>
   </div>
   </div>
@@ -639,7 +654,7 @@ function showHelp(){
     : MODE==="play"
     ? ['run("W")　按動作鍵就立刻執行（也可用鍵盤 W A D S）','動作：W 前進　A 左轉　D 右轉　S 破壞']
     : ['run("W")　按動作鍵就立刻執行（也可用鍵盤 W A D S）','右邊積木可寫腳本，按「執行腳本」','動作：W 前進　A 左轉　D 右轉　S 破壞'];
-  rows.concat(["青框＝視野　深青＝夜視　踩到有光的格子就失敗","系統：list() info(x,y) story() mission() status() clear() reset() exit()","點地圖格子＝info(x,y)"]).forEach(r=>logMsg(`<span class="plain">${r}</span>`,"out"));   // 系統說明：不加時間戳（時間戳只給「真的執行動作」）
+  rows.concat(["青框＝視野　深青＝夜視　踩到有光的格子就失敗",(MODE==="play" ? "系統：info(x,y) story() mission() status() clear() reset() exit()" : "系統：list() info(x,y) story() mission() status() clear() reset() exit()"),"點地圖格子＝info(x,y)"]).forEach(r=>logMsg(`<span class="plain">${r}</span>`,"out"));   // 系統說明：不加時間戳（時間戳只給「真的執行動作」）
   const b=document.getElementById("scriptLog"); b.scrollTop=b.scrollHeight;
 }
 document.getElementById("btnHelp").addEventListener("click", ()=>{ document.getElementById("btnHelp").blur(); showHelp(); });
@@ -677,9 +692,22 @@ function renderSideCards(){
   let h = STORY_TEXT ? `<div>${STORY_TEXT}</div>` : `<div class="none">（這一關沒有劇情）</div>`;
   if(LV===1 && typeof STORY!=="undefined") h += `<div class="rules"><b>俠盜三行規</b><ol>${STORY.rules.map(r=>`<li>${r}</li>`).join("")}</ol></div>`;
   document.getElementById("storyBody").innerHTML = h;
-  let m="", last="";
-  missionRows(true).forEach(([k,v])=>{ m += `<div class="mr"><span class="mk">${k===last ? "" : k}</span><span class="mv">${v}</span></div>`; last=k; });
-  document.getElementById("missionBody").innerHTML = m;
+  // 任務卡（精簡版）：一行目標＋幾個圖示規則；提示預設收起來，卡關一陣子才閃爍提醒；詳細版用 mission()
+  const rules = [];
+  if(L.bulbs.length) rules.push(`${moji("1F315")} 別踩有光的格子`);
+  if(L.locks.length) rules.push(`${moji("1F511")}→${moji("1F512")} 同色鑰匙開門`);
+  if((L.tools.packet||0)>0) rules.push(`${moji("shuriken")} 破壞燈泡 ×${L.tools.packet}`);
+  if(MODE==="command" && SENDS_LIMIT!==null) rules.push(`${moji("1F4E4")} 最多送出 ${SENDS_LIMIT} 次`);
+  document.getElementById("missionBody").innerHTML =
+    `<div class="goal">${moji("1F4DC")} 取走卷軸</div>` + rules.map(r=>`<div class="rl">${r}</div>`).join("") +
+    (L.hint ? `<button class="tipBtn" id="tipBtn">${moji("1F4A1")} 提示</button><div id="tipBody" hidden>${L.hint}</div>` : "");
+  const tipBtn = document.getElementById("tipBtn");
+  if(tipBtn){
+    tipBtn.addEventListener("click", ()=>{ const b=document.getElementById("tipBody"); b.hidden=!b.hidden; tipBtn.classList.remove("glow"); });
+    let lastSteps = steps, lastMove = Date.now();
+    setInterval(()=>{ if(steps!==lastSteps){ lastSteps=steps; lastMove=Date.now(); }
+      if(!over && document.getElementById("tipBody").hidden && Date.now()-lastMove > 60000) tipBtn.classList.add("glow"); }, 5000);   // 60 秒沒進展：提示鈕閃一下
+  }
 }
 function cmdStory(){
   sysEcho("story()");
@@ -700,6 +728,10 @@ function cmdStatus(){
   sysOut(r);
 }
 const sysBtn = (id, fn) => document.getElementById(id).addEventListener("click", ()=>{ document.getElementById(id).blur(); fn(); });
+const sysMore = document.getElementById("sysMore");
+document.getElementById("btnMore").addEventListener("click", e=>{ e.stopPropagation(); e.currentTarget.blur(); sysMore.classList.toggle("open"); });
+sysMore.addEventListener("click", ()=>sysMore.classList.remove("open"));
+document.addEventListener("click", ()=>sysMore.classList.remove("open"));
 sysBtn("btnStory", cmdStory);
 sysBtn("btnMission", cmdMission);
 sysBtn("btnStatus", cmdStatus);
@@ -719,19 +751,17 @@ renderSideCards();
 \___ \| |_| | / _ \ | | | | | | \ \ /\ / /
  ___) |  _  |/ ___ \| |_| | |_| |\ V  V /
 |____/|_| |_/_/   \_\____/ \___/  \_/\_/`.split("\n").slice(1);
-  ART.forEach(r=>logMsg(`<span class="sys">${r}</span>`));
   const plain = (t,c)=> logMsg(`<span class="${c||"sys"}">${t||"&nbsp;"}</span>`);
-  plain("");
+  const noSide = matchMedia("(max-width:820px)").matches;   // 手機直立：沒有左欄，劇情與任務要印在終端機
+  if(LV===1){ ART.forEach(r=>logMsg(`<span class="sys">${r}</span>`)); plain(""); }          // 標題畫面只在每章第 1 關出現
   plain(`Connecting to srv-${CH}-${LV}.corp.local ... connected.`);
-  plain("WARNING: Authorized access only. Activity is monitored.", "warn");   // 這是「目標主機」的警告，不是我們的歡迎詞
-  plain("");
-  plain(` * 目標主機　CH.${CH}-${LV}「${L.name}」`);
-  plain(` * 模式　　　${modeName}${MODE==="command" ? "　可發送 " + (SENDS_LIMIT===null ? "不限次數" : SENDS_LIMIT + " 次") : ""}`);
-  plain(` * 說明　　　按下方「幫助」（等於輸入 help）`);
-  plain("");
-  if(STORY_TEXT) plain(`[匿名線人] ${STORY_TEXT}`, "ok");
-  if(LV===1 && typeof STORY!=="undefined") plain(`[行規] ${STORY.rules.join("；")}。`);
-  plain(`[任務] 取走卷軸${L.bulbs.length ? "，別踩有光的格子" : ""}　（mission() 看詳細）`);
+  if(LV===1) plain("WARNING: Authorized access only. Activity is monitored.", "warn");   // 這是「目標主機」的警告，不是我們的歡迎詞
+  if(noSide){
+    plain("");
+    if(STORY_TEXT) plain(`[匿名線人] ${STORY_TEXT}`, "ok");
+    if(LV===1 && typeof STORY!=="undefined") plain(`[行規] ${STORY.rules.join("；")}。`);
+    plain(`[任務] 取走卷軸${L.bulbs.length ? "，別踩有光的格子" : ""}　（mission() 看詳細）`);
+  }
   plain("");
   renderCmd();
   const tb=document.getElementById("scriptLog"); tb.scrollTop=tb.scrollHeight; setTimeout(()=>{ tb.scrollTop=tb.scrollHeight; }, 60);   // 開場訊息變長，捲到最底才看得到提示符
