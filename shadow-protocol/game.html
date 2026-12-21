@@ -76,15 +76,13 @@
   .side{ display:flex; flex-direction:column; gap:14px; overflow:auto }
   .center{ display:grid; grid-template-rows:minmax(0,1fr) clamp(150px,24vh,230px) auto; gap:10px; min-width:0; min-height:0 }   /* 地圖拿剩下的高度（盡量放大），終端機固定約 8 行 */
   [hidden]{ display:none !important }
-  /* 左欄分頁：一次只看一張卡（漸進式揭露） */
-  .tabs{ display:flex; gap:6px }
-  .tab{ flex:1; display:flex; align-items:center; justify-content:center; gap:4px; background:#202327; border:1px solid var(--green-dim); border-radius:8px;
-    color:#7fce9e; padding:6px 2px; font-size:13px; cursor:pointer; white-space:nowrap }
-  .tab img.moji{ width:1.5em; height:1.5em; vertical-align:middle }
-  .tab:hover{ border-color:var(--green) }
-  .tab.active{ border-color:var(--green); color:var(--green); background:#17261c; box-shadow:0 0 8px rgba(0,255,0,.25) }
-  .sideCard.tabHidden{ display:none }
-  body[data-mode="play"] .tab[data-tab="obs"]{ display:none }
+  /* 左欄：四個摺疊框（details），劇情、任務預設展開，觀測、說明預設收合 */
+  summary.secHead{ cursor:pointer; list-style:none; user-select:none }
+  summary.secHead::-webkit-details-marker{ display:none }
+  summary.secHead::after{ content:"▾"; margin-left:auto; color:#5a8f6e; font-size:14px }
+  details:not([open]) > summary.secHead::after{ content:"▸" }
+  details:not([open]) > summary.secHead{ margin-bottom:0 }
+  summary.secHead:hover{ color:#8dff8d }
   .center .wrap{ display:flex; align-items:center; justify-content:center; min-height:0; overflow:auto }
   /* 終端機：深黑底、磷光綠字、閃爍游標 */
   #scriptLog.panel{ overflow:auto; font-family:"SP Term","Noto Sans Mono CJK TC","Microsoft JhengHei UI","Microsoft JhengHei","PingFang TC","Noto Sans TC",ui-monospace,Consolas,monospace; font-weight:400; font-synthesis:none;
@@ -203,25 +201,19 @@
       <span class="st">步數 <b id="steps">0</b> / 最佳 <span id="best">–</span></span>
       <span class="st" id="inv"></span>
     </div>
-    <div class="tabs" id="tabs" role="tablist">
-      <button class="tab" data-tab="story" role="tab"><img class="moji" src="assets/openmoji/E145.svg" alt=""> 劇情</button>
-      <button class="tab" data-tab="mission" role="tab"><img class="moji" src="assets/openmoji/1F3AF.svg" alt=""> 任務</button>
-      <button class="tab" data-tab="obs" role="tab"><img class="moji" src="assets/openmoji/1F440.svg" alt=""> 觀測</button>
-      <button class="tab" data-tab="info" role="tab"><img class="moji" src="assets/openmoji/1F50D.svg" alt=""> 說明</button>
-    </div>
-    <div id="storyCard" class="sideCard">
-      <div class="secHead"><img class="moji" src="assets/openmoji/E145.svg"> 匿名線人 <span id="storyHead"></span></div>
+    <details id="storyCard" class="sideCard" open>
+      <summary class="secHead"><img class="moji" src="assets/openmoji/E145.svg"> 匿名線人 <span id="storyHead"></span></summary>
       <div id="storyBody"></div>
-    </div>
-    <div id="missionCard" class="sideCard">
-      <div class="secHead"><img class="moji" src="assets/openmoji/1F3AF.svg"> 任務 <span>目標與玩法</span></div>
+    </details>
+    <details id="missionCard" class="sideCard" open>
+      <summary class="secHead"><img class="moji" src="assets/openmoji/1F3AF.svg"> 任務 <span>目標與玩法</span></summary>
       <div id="missionBody"></div>
-    </div>
-    <div id="obs" class="sideCard"></div>
-    <div id="infoBox" class="sideCard">
-      <div class="secHead"><img class="moji" src="assets/openmoji/1F50D.svg"> 物件說明</div>
+    </details>
+    <details id="obs" class="sideCard"></details>
+    <details id="infoBox" class="sideCard">
+      <summary class="secHead"><img class="moji" src="assets/openmoji/1F50D.svg"> 物件說明</summary>
       <div id="infoBody">點地圖上的格子看說明。</div>
-    </div>
+    </details>
   </div>
 
   <div class="center">
@@ -470,7 +462,7 @@ function objIcon(o){
 function renderObs(){
   const el = document.getElementById("obs"); if(!el) return;
   const rows = observation();
-  let h = `<div class="secHead"><img class="moji" src="assets/openmoji/1F440.svg"> 觀測資訊 <span>共 ${rows.length} 筆（夜視＋有光的視野）</span></div>`;
+  let h = `<summary class="secHead"><img class="moji" src="assets/openmoji/1F440.svg"> 觀測資訊 <span>共 ${rows.length} 筆（夜視＋有光的視野）</span></summary>`;
   h += `<table class="obsTbl"><tr><th>#</th><th>物件</th><th>座標</th><th>向</th><th>光</th></tr>`;
   rows.forEach((r,i)=>{
     h += `<tr><td>${i}${r.slot?` <span class="slot">${r.slot}</span>`:""}</td><td>${objIcon(r.obj)}</td><td>(${r.x},${r.y})</td><td>${r.dir<0?"－":COMPASS[r.dir]}</td><td>${r.lit ? `<img class="moji lit" src="assets/openmoji/1F315.svg" title="有光">` : `<img class="moji lit" src="assets/openmoji/1F311.svg" title="沒有光">`}</td></tr>`;
@@ -689,19 +681,6 @@ function cmdInfo(x,y){
   const i = describeCell(x,y);
   sysOut([`${i.title}　(${x},${y})`, i.desc]);
 }
-// ── 左欄分頁：一次只顯示一張卡。第一次進某一關先看劇情，之後（重玩）直接看任務 ──
-const TAB_CARD = { story:"storyCard", mission:"missionCard", obs:"obs", info:"infoBox" };
-function showTab(t){
-  if(MODE==="play" && t==="obs") t = "mission";
-  Object.entries(TAB_CARD).forEach(([k,id])=> document.getElementById(id).classList.toggle("tabHidden", k!==t));
-  document.querySelectorAll("#tabs .tab").forEach(b=> b.classList.toggle("active", b.dataset.tab===t));
-}
-document.querySelectorAll("#tabs .tab").forEach(b=> b.addEventListener("click", ()=>{ b.blur(); showTab(b.dataset.tab); }));
-(function initTab(){
-  const k = "sp_seen_"+KEY; let seen = false;
-  try{ seen = !!localStorage.getItem(k); localStorage.setItem(k,"1"); }catch(e){}
-  showTab(seen ? "mission" : "story");
-})();
 // ── 劇情／任務：左欄兩張卡與 story()／mission() 指令共用同一份內容 ──
 const CH_INFO = (typeof STORY!=="undefined" && STORY.chapters[CH]) || null;
 const ROUND_LINE = (typeof STORY!=="undefined" && STORY.rounds && STORY.rounds[MODE] && CH_INFO) ? STORY.rounds[MODE].replace("{company}", CH_INFO.company) : "";
@@ -862,7 +841,7 @@ stage.on("click tap", ()=>{
   const info = describeCell(x,y);
   document.getElementById("infoBody").innerHTML =
     `<b>${info.icon} ${info.title}</b><span class="tag">格子座標 (${x},${y})</span><br>${info.desc}`;
-  cmdInfo(x,y); showTab("info");
+  cmdInfo(x,y); const ib=document.getElementById("infoBox"); ib.open=true; ib.scrollIntoView({block:"nearest"});   // 點格子：展開「物件說明」
 });
 
 // ══════════════════ 腳本模式（Blockly）══════════════════
