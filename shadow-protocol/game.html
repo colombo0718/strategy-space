@@ -144,7 +144,7 @@
   button.key.sys{ width:auto; height:34px; padding:0 8px; white-space:nowrap; font-size:13px; color:#7fd7e8; border-color:#2a6a78; border-radius:8px }   /* 系統類：不動遊戲角色，色調與控制類區隔 */
   button.key.sys:hover{ border-color:#0ff; box-shadow:0 0 10px rgba(0,255,255,.35) }
   button.key.act{ width:54px; height:50px; padding:0; display:inline-flex; align-items:center; justify-content:center }
-  button.key.act img.moji{ width:28px; height:28px; vertical-align:0 }
+  button.key.act img.moji{ width:34px; height:34px; vertical-align:0 }
   .kbGap{ flex:0 0 10px }
   body[data-mode="script"] .cmdOnly, body[data-mode="ai"] .cmdOnly, body[data-mode="play"] .cmdOnly{ display:none }   /* 退回／送出只有指令篇用得到 */
   .promptLine .fn{ display:none; color:#c8ffe0; white-space:pre }
@@ -178,7 +178,7 @@
     button.key{ height:42px }
     button.key.long{ padding:0 10px; font-size:15px }
     button.key.act{ width:46px; height:42px }
-    button.key.act img.moji{ width:24px; height:24px }
+    button.key.act img.moji{ width:28px; height:28px }
     button.key.sys{ height:32px; padding:0 5px; font-size:12px }
     #cmdCount{ font-size:11px }
   }
@@ -237,9 +237,9 @@
     <div class="keypad panel">
       <div class="kbRow">
         <span class="kbLabel">控制</span>
-        <button class="key act" data-act="left" title="左轉（A）" aria-label="左轉"><img class="moji" src="assets/openmoji/1F448.svg" alt=""></button>
-        <button class="key act" data-act="forward" title="前進（W）" aria-label="前進"><img class="moji" src="assets/openmoji/1F446.svg" alt=""></button>
-        <button class="key act" data-act="right" title="右轉（D）" aria-label="右轉"><img class="moji" src="assets/openmoji/1F449.svg" alt=""></button>
+        <button class="key act" data-act="left" title="左轉（A）" aria-label="左轉"><img class="moji" src="assets/openmoji/sp-turn-left.svg" alt=""></button>
+        <button class="key act" data-act="forward" title="前進（W）" aria-label="前進"><img class="moji" src="assets/openmoji/sp-forward.svg" alt=""></button>
+        <button class="key act" data-act="right" title="右轉（D）" aria-label="右轉"><img class="moji" src="assets/openmoji/sp-turn-right.svg" alt=""></button>
         <button class="key act shootBtn" data-act="shoot" title="破壞（S）" aria-label="破壞"><img class="moji" src="assets/openmoji/shuriken.svg" alt=""></button>
         <span class="kbGap cmdOnly"></span>
         <button id="btnUndo" class="key act cmdOnly" title="退回：刪掉最後一個動作（Backspace）" aria-label="退回"><img class="moji" src="assets/openmoji/25C0.svg" alt=""></button>
@@ -714,7 +714,7 @@ function missionRows(html){
   if(MODE==="command" && SENDS_LIMIT!==null) rows.push(["規則",`指令最多送出 ${SENDS_LIMIT} 次（輸了可以再來）`]);
   const how = MODE==="command" ? `按動作鍵排好動作，再按 ${html ? moji("1F4E4") : "送出"} 一次執行`
             : MODE==="script"  ? `用右邊的積木寫腳本，按 ${html ? moji("25B6") : "執行"}`
-            : `按 ${html ? moji("1F446")+moji("1F448")+moji("1F449") : "前進／左轉／右轉"}，按一下動一步`;
+            : `按 ${html ? moji("sp-forward")+moji("sp-turn-left")+moji("sp-turn-right") : "前進／左轉／右轉"}，按一下動一步`;
   rows.push(["玩法", how]);
   if(L.hint) rows.push(["提示", L.hint]);
   return rows;
