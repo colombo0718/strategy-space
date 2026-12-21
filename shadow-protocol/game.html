@@ -68,13 +68,23 @@
   html,body{ height:100% }
   body.hasScript{
     box-sizing:border-box; display:grid; align-items:stretch; justify-content:normal;
-    grid-template-columns: 360px 1fr 480px;
+    grid-template-columns: 320px 1fr 480px;
     grid-template-rows: 1fr;
     gap:10px; height:100vh; min-height:100vh; padding:10px;
   }
   .panel{ background:#202327; border:1px solid var(--green); border-radius:6px; padding:12px; min-width:0; min-height:0 }
   .side{ display:flex; flex-direction:column; gap:14px; overflow:auto }
-  .center{ display:grid; grid-template-rows:auto 1fr auto; gap:10px; min-width:0; min-height:0 }
+  .center{ display:grid; grid-template-rows:minmax(0,1fr) clamp(150px,24vh,230px) auto; gap:10px; min-width:0; min-height:0 }   /* 地圖拿剩下的高度（盡量放大），終端機固定約 8 行 */
+  [hidden]{ display:none !important }
+  /* 左欄分頁：一次只看一張卡（漸進式揭露） */
+  .tabs{ display:flex; gap:6px }
+  .tab{ flex:1; display:flex; align-items:center; justify-content:center; gap:4px; background:#202327; border:1px solid var(--green-dim); border-radius:8px;
+    color:#7fce9e; padding:6px 2px; font-size:13px; cursor:pointer; white-space:nowrap }
+  .tab img.moji{ width:1.5em; height:1.5em; vertical-align:middle }
+  .tab:hover{ border-color:var(--green) }
+  .tab.active{ border-color:var(--green); color:var(--green); background:#17261c; box-shadow:0 0 8px rgba(0,255,0,.25) }
+  .sideCard.tabHidden{ display:none }
+  body[data-mode="play"] .tab[data-tab="obs"]{ display:none }
   .center .wrap{ display:flex; align-items:center; justify-content:center; min-height:0; overflow:auto }
   /* 終端機：深黑底、磷光綠字、閃爍游標 */
   #scriptLog.panel{ overflow:auto; font-family:"SP Term","Noto Sans Mono CJK TC","Microsoft JhengHei UI","Microsoft JhengHei","PingFang TC","Noto Sans TC",ui-monospace,Consolas,monospace; font-weight:400; font-synthesis:none;
@@ -106,7 +116,7 @@
   .keypad.panel{ display:flex; flex-wrap:wrap; gap:8px; align-items:center }
   button.key.long{ width:auto; padding:0 16px; }
   button.key:disabled{ opacity:.4; cursor:not-allowed }
-  #obs{ flex:0 0 auto; max-height:45%; overflow:auto; font-size:14px; line-height:1.7; color:#8fd7ab; padding:8px 10px;
+  #obs{ flex:0 0 auto; max-height:45%; overflow:auto; font-size:14px; line-height:1.7; color:#8fd7ab; padding:8px 10px; max-height:none;
     border:1px solid var(--green-dim); border-radius:8px; background:#17191c }
   #obs b{ color:var(--yellow) }
   #obs .dim{ color:#5a8f6e }
@@ -122,7 +132,7 @@
   /* 指令篇（一週目）：指令列；不顯示 Blockly */
   body[data-mode="command"] #btnRun, body[data-mode="command"] #btnStop,
   body[data-mode="play"] #btnRun, body[data-mode="play"] #btnStop{ display:none }
-  body[data-mode="command"].hasScript, body[data-mode="play"].hasScript{ grid-template-columns: 400px 1fr }
+  body[data-mode="command"].hasScript, body[data-mode="play"].hasScript{ grid-template-columns: 340px 1fr }
   body[data-mode="command"] #blocklyDiv, body[data-mode="play"] #blocklyDiv{ display:none }
   #cmdQueue{ display:flex; flex-wrap:wrap; gap:4px; min-height:30px; align-items:center }
   .chip{ display:inline-block; min-width:28px; text-align:center; padding:3px 7px; border:1px solid var(--green-dim); border-radius:6px; color:var(--green); font-size:15px; background:#17191c }
@@ -136,7 +146,7 @@
   button.key.act{ width:54px; height:50px; padding:0; display:inline-flex; align-items:center; justify-content:center }
   button.key.act img.moji{ width:28px; height:28px; vertical-align:0 }
   .kbGap{ flex:0 0 10px }
-  body[data-mode="script"] .cmdOnly, body[data-mode="ai"] .cmdOnly{ display:none }
+  body[data-mode="script"] .cmdOnly, body[data-mode="ai"] .cmdOnly, body[data-mode="play"] .cmdOnly{ display:none }   /* 退回／送出只有指令篇用得到 */
   .promptLine .fn{ display:none; color:#c8ffe0; white-space:pre }
   body[data-mode="command"] .promptLine .fn{ display:inline }
   #cmdCount{ display:none; color:#7fce9e; font-size:12px; font-family:ui-monospace,monospace }
@@ -150,14 +160,14 @@
   .blocklyText{ fill:#fff !important; }
   .blocklyFlyoutLabelText{ fill:#0f0 !important; }
   .blocklyScrollbarHandle{ fill:#0f0 !important; }
-  @media (max-width:1180px){ body.hasScript{ grid-template-columns:300px 1fr 400px } body[data-mode="command"].hasScript, body[data-mode="play"].hasScript{ grid-template-columns:320px 1fr } }
+  @media (max-width:1180px){ body.hasScript{ grid-template-columns:280px 1fr 400px } body[data-mode="command"].hasScript, body[data-mode="play"].hasScript{ grid-template-columns:300px 1fr } }
   /* ══ 手機／窄螢幕（直立）：地圖 → 終端機 → 按鈕，由上而下；左欄資訊都改由終端機指令取得，所以整欄隱藏 ══ */
   button{ touch-action:manipulation }
   @media (max-width:820px){
     body.hasScript, body[data-mode="command"].hasScript, body[data-mode="play"].hasScript{ display:flex; flex-direction:column; align-items:stretch; height:auto; min-height:100dvh; padding:8px; gap:8px; overflow-y:auto }
     .side{ display:none }
     .panel{ padding:8px }
-    .center{ height:calc(100dvh - 16px); min-height:540px; flex:0 0 auto }
+    .center{ height:calc(100dvh - 16px); min-height:540px; flex:0 0 auto; grid-template-rows:auto 1fr auto }
     #blocklyDiv{ height:80vh; min-height:420px; flex:0 0 auto }
     body[data-mode="command"] #blocklyDiv, body[data-mode="play"] #blocklyDiv{ display:none }
     #banner .big{ font-size:28px; letter-spacing:2px }
@@ -192,6 +202,12 @@
       <span class="nm" id="lvName">—</span>
       <span class="st">步數 <b id="steps">0</b> / 最佳 <span id="best">–</span></span>
       <span class="st" id="inv"></span>
+    </div>
+    <div class="tabs" id="tabs" role="tablist">
+      <button class="tab" data-tab="story" role="tab"><img class="moji" src="assets/openmoji/E145.svg" alt=""> 劇情</button>
+      <button class="tab" data-tab="mission" role="tab"><img class="moji" src="assets/openmoji/1F3AF.svg" alt=""> 任務</button>
+      <button class="tab" data-tab="obs" role="tab"><img class="moji" src="assets/openmoji/1F440.svg" alt=""> 觀測</button>
+      <button class="tab" data-tab="info" role="tab"><img class="moji" src="assets/openmoji/1F50D.svg" alt=""> 說明</button>
     </div>
     <div id="storyCard" class="sideCard">
       <div class="secHead"><img class="moji" src="assets/openmoji/E145.svg"> 匿名線人 <span id="storyHead"></span></div>
@@ -308,12 +324,15 @@ const stage=new Konva.Stage({container:"stage",width:W,height:H});
 // 手機／窄視窗：整張地圖等比縮小到容器寬度（座標運算仍以 CELL 為單位，點擊用 getRelativePointerPosition 換算）
 function fitStage(){
   const wrap=document.querySelector(".center .wrap"); if(!wrap) return;
-  const cs=getComputedStyle(wrap);
+  const cs=getComputedStyle(wrap), mobile=matchMedia("(max-width:820px)").matches;
   const aw=wrap.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight)-2;
-  const k=Math.max(0.2, Math.min(1, aw/W));
+  const ah=mobile ? Infinity : wrap.clientHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom)-2;
+  const k=Math.max(0.2, Math.min(mobile ? 1 : 1.7, aw/W, ah/H));   // 桌面：放大到剛好塞滿地圖區（上限 1.7 倍）
+  if(Math.abs(stage.scaleX()-k)<0.005) return;
   stage.scale({x:k,y:k}); stage.width(W*k); stage.height(H*k); stage.batchDraw();
 }
 window.addEventListener("resize", fitStage); window.addEventListener("orientationchange", fitStage);
+if(window.ResizeObserver) new ResizeObserver(fitStage).observe(document.querySelector(".center .wrap"));
 fitStage();
 const gridL=new Konva.Layer({listening:false}), lightL=new Konva.Layer({listening:false});
 const propsL=new Konva.Layer({listening:false}), unitL=new Konva.Layer({listening:false});
@@ -670,6 +689,19 @@ function cmdInfo(x,y){
   const i = describeCell(x,y);
   sysOut([`${i.title}　(${x},${y})`, i.desc]);
 }
+// ── 左欄分頁：一次只顯示一張卡。第一次進某一關先看劇情，之後（重玩）直接看任務 ──
+const TAB_CARD = { story:"storyCard", mission:"missionCard", obs:"obs", info:"infoBox" };
+function showTab(t){
+  if(MODE==="play" && t==="obs") t = "mission";
+  Object.entries(TAB_CARD).forEach(([k,id])=> document.getElementById(id).classList.toggle("tabHidden", k!==t));
+  document.querySelectorAll("#tabs .tab").forEach(b=> b.classList.toggle("active", b.dataset.tab===t));
+}
+document.querySelectorAll("#tabs .tab").forEach(b=> b.addEventListener("click", ()=>{ b.blur(); showTab(b.dataset.tab); }));
+(function initTab(){
+  const k = "sp_seen_"+KEY; let seen = false;
+  try{ seen = !!localStorage.getItem(k); localStorage.setItem(k,"1"); }catch(e){}
+  showTab(seen ? "mission" : "story");
+})();
 // ── 劇情／任務：左欄兩張卡與 story()／mission() 指令共用同一份內容 ──
 const CH_INFO = (typeof STORY!=="undefined" && STORY.chapters[CH]) || null;
 const ROUND_LINE = (typeof STORY!=="undefined" && STORY.rounds && STORY.rounds[MODE] && CH_INFO) ? STORY.rounds[MODE].replace("{company}", CH_INFO.company) : "";
@@ -738,6 +770,7 @@ sysBtn("btnStatus", cmdStatus);
 sysBtn("btnClear", ()=>{ document.getElementById("logBody").innerHTML=""; });          // clear()：像真的終端機，連指令本身也一起清掉
 sysBtn("btnReset", ()=>{ sysEcho("reset()"); setTimeout(()=>location.reload(), 150); });
 sysBtn("btnExit",  ()=>{ sysEcho("exit()");  setTimeout(()=>location.href="index.html", 150); });
+if(!((L.tools.packet||0)>0)) document.querySelectorAll(".shootBtn").forEach(b=>{ b.hidden = true; });   // 這一關沒有封包：不顯示「破壞」鈕
 // ── 終端機開機：標題、關卡、模式，最後留一個閃爍的提示符 ──
 renderSideCards();
 (function bootTerminal(){
@@ -829,7 +862,7 @@ stage.on("click tap", ()=>{
   const info = describeCell(x,y);
   document.getElementById("infoBody").innerHTML =
     `<b>${info.icon} ${info.title}</b><span class="tag">格子座標 (${x},${y})</span><br>${info.desc}`;
-  cmdInfo(x,y);
+  cmdInfo(x,y); showTab("info");
 });
 
 // ══════════════════ 腳本模式（Blockly）══════════════════
