@@ -76,6 +76,19 @@
   .side{ display:flex; flex-direction:column; gap:14px; overflow:auto }
   .center{ display:grid; grid-template-rows:minmax(0,1fr) clamp(150px,24vh,230px) auto; gap:10px; min-width:0; min-height:0 }   /* 地圖拿剩下的高度（盡量放大），終端機固定約 8 行 */
   [hidden]{ display:none !important }
+  /* 新手提示小卡：地圖上方，不擋操作；按鈕第一次出現時下方有文字標籤，按過就消失 */
+  #coach{ position:absolute; top:10px; left:50%; transform:translateX(-50%); z-index:5; width:max-content; max-width:min(92%,640px);
+    background:rgba(23,25,28,.96); border:1px solid var(--yellow); border-radius:10px; padding:8px 34px 8px 12px; box-shadow:0 4px 18px rgba(0,0,0,.6);
+    font-size:14px; line-height:1.6; color:var(--mint) }
+  #coach .cl{ display:flex; gap:8px; align-items:flex-start }
+  #coach .cl + .cl{ margin-top:4px }
+  #coach .cl img.moji{ width:1.5em; height:1.5em; flex:0 0 auto; margin-top:2px }
+  #coach b{ color:var(--yellow) }
+  #coach .cx{ position:absolute; top:4px; right:6px; background:none; border:none; color:#7fce9e; font-size:16px; cursor:pointer; padding:2px 6px }
+  #banner{ z-index:10 }
+  button.key.act{ position:relative }
+  button.key.act.lbl::after{ content:attr(data-label); position:absolute; top:calc(100% + 3px); left:50%; transform:translateX(-50%); font-size:11px; color:#bfffe0; white-space:nowrap; pointer-events:none }
+  #ctrlRow.hasLbl{ padding-bottom:14px }
   /* 左欄：四個摺疊框（details），劇情、任務預設展開，觀測、說明預設收合 */
   summary.secHead{ cursor:pointer; list-style:none; user-select:none }
   summary.secHead::-webkit-details-marker{ display:none }
@@ -219,6 +232,7 @@
   <div class="center">
     <div class="wrap panel">
       <div id="stage"></div>
+      <div id="coach" hidden></div>
       <div id="banner">
         <div class="big"></div>
         <div class="msg" style="color:#cfe;font-size:13px"></div>
@@ -227,7 +241,7 @@
     </div>
     <div id="scriptLog" class="panel"></div>
     <div class="keypad panel">
-      <div class="kbRow">
+      <div class="kbRow" id="ctrlRow">
         <span class="kbLabel">控制</span>
         <button class="key act" data-act="left" title="左轉（A）" aria-label="左轉"><img class="moji" src="assets/openmoji/sp-turn-left.svg" alt=""></button>
         <button class="key act" data-act="forward" title="前進（W）" aria-label="前進"><img class="moji" src="assets/openmoji/sp-forward.svg" alt=""></button>
@@ -749,6 +763,56 @@ sysBtn("btnStatus", cmdStatus);
 sysBtn("btnClear", ()=>{ document.getElementById("logBody").innerHTML=""; });          // clear()：像真的終端機，連指令本身也一起清掉
 sysBtn("btnReset", ()=>{ sysEcho("reset()"); setTimeout(()=>location.reload(), 150); });
 sysBtn("btnExit",  ()=>{ sysEcho("exit()");  setTimeout(()=>location.href="index.html", 150); });
+// ── 按鈕文字標籤：第一次看到的按鈕下面顯示名稱，按過一次就不再顯示（記在瀏覽器）──
+(function initLabels(){
+  const row = document.getElementById("ctrlRow");
+  const items = [];   // [key, button, 名稱]
+  const NAMES = { left:"左轉", forward:"前進", right:"右轉", shoot:"破壞" };
+  document.querySelectorAll("#ctrlRow [data-act]").forEach(b=> items.push(["act:"+b.dataset.act, b, NAMES[b.dataset.act]]));
+  [["btnUndo","退回"],["btnSend","送出"],["btnRun","執行"],["btnStop","停止"]].forEach(([id,n])=> items.push(["id:"+id, document.getElementById(id), n]));
+  let learned = []; try{ learned = JSON.parse(localStorage.getItem("sp_learned_btns")||"[]"); }catch(e){}
+  const refresh = ()=> row.classList.toggle("hasLbl", items.some(([,b])=> b.classList.contains("lbl") && b.offsetParent!==null));
+  const learn = key=>{
+    if(!learned.includes(key)){ learned.push(key); try{ localStorage.setItem("sp_learned_btns", JSON.stringify(learned)); }catch(e){} }
+    const it = items.find(i=>i[0]===key); if(it){ it[1].classList.remove("lbl"); } refresh();
+  };
+  items.forEach(([key,b,n])=>{
+    if(!learned.includes(key)){ b.dataset.label = n; b.classList.add("lbl"); }
+    b.addEventListener("click", ()=>learn(key));
+  });
+  const KEYACT = { w:"forward", ArrowUp:"forward", a:"left", ArrowLeft:"left", d:"right", ArrowRight:"right", s:"shoot", " ":"shoot", f:"shoot" };
+  window.addEventListener("keydown", e=>{ const a = KEYACT[e.key.length===1 ? e.key.toLowerCase() : e.key]; if(a) learn("act:"+a); });
+  setTimeout(refresh, 0);   // 等「沒有封包就隱藏破壞鈕」等初始化做完，再判斷有沒有標籤要顯示
+})();
+// ── 新手小卡：每個週目第一次進來、每個新概念第一次出現，各出現一次；做第一個動作或按 ✕ 就消失；一次最多兩行 ──
+const COACH_MODE = {
+  play:    ["1F579", "一週目 · 遊玩篇", "按一下動作鍵，忍者就走一步。拿到卷軸就過關！"],
+  command: ["1F4DF", "二週目 · 指令篇", "公司限制了連線次數：先把動作排好，再按送出，一次執行。"],
+  script:  ["blockly-blocks", "三週目 · 腳本篇", "公司改成自動巡檢：用積木寫腳本，按 ▶ 讓程式替你行動。"],
+};
+const COACH_CONCEPT = [   // [id, 這一關有沒有出現, 圖示, 一句話]
+  ["turn",   ()=>CH===1 && LV===1,        "1F977",    "忍者面向藍色三角。前進＝往面向走一步；左轉、右轉只轉向，不走路。"],
+  ["wall",   ()=>L.walls.length>0,        "1F9F1",    "防火牆擋住去路，也擋住光線。"],
+  ["key",    ()=>L.keys.length>0,         "1F511",    "撿到鑰匙，同色的門鎖就能打開。"],
+  ["light",  ()=>L.bulbs.length>0,        "1F4A1",    "亮亮的光區是監控，踩進去就會被發現。牆會擋住光。"],
+  ["packet", ()=>(L.tools.packet||0)>0,   "shuriken", "對著燈泡按「破壞」，就能癱瘓它。"],
+];
+(function initCoach(){
+  const el = document.getElementById("coach");
+  const seen = k=>{ try{ return !!localStorage.getItem(k); }catch(e){ return false; } };
+  const mark = k=>{ try{ localStorage.setItem(k,"1"); }catch(e){} };
+  const items = [], m = COACH_MODE[MODE];
+  if(m && !seen("sp_coach_mode_"+MODE)) items.push({ k:"sp_coach_mode_"+MODE, icon:m[0], html:`<b>${m[1]}</b>　${m[2]}` });
+  for(const [id,cond,icon,txt] of COACH_CONCEPT){ if(items.length>=2) break; if(cond() && !seen("sp_coach_"+id)) items.push({ k:"sp_coach_"+id, icon, html:txt }); }
+  if(!items.length) return;
+  items.forEach(i=>mark(i.k));
+  el.innerHTML = items.map(i=>`<div class="cl">${moji(i.icon)}<span>${i.html}</span></div>`).join("") + `<button class="cx" aria-label="關閉">✕</button>`;
+  el.hidden = false;
+  const close = ()=>{ el.hidden = true; };
+  el.querySelector(".cx").addEventListener("click", close);
+  document.addEventListener("click", e=>{ if(e.target.closest && e.target.closest(".keypad .key")) close(); }, true);
+  window.addEventListener("keydown", e=>{ if(/^[wasdfWASDF ]$/.test(e.key) || e.key.startsWith("Arrow")) close(); });
+})();
 if(!((L.tools.packet||0)>0)) document.querySelectorAll(".shootBtn").forEach(b=>{ b.hidden = true; });   // 這一關沒有封包：不顯示「破壞」鈕
 // ── 終端機開機：標題、關卡、模式，最後留一個閃爍的提示符 ──
 renderSideCards();
