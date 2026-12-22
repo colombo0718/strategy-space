@@ -58,7 +58,7 @@
     padding:8px; background:#17191c; border:1px solid var(--green-dim); border-radius:8px; box-shadow:0 6px 20px rgba(0,0,0,.65) }
   #sysMore.open{ display:flex }
   /* 一週目：觀測表是給「寫程式」用的，二週目以後才出現 */
-  body[data-mode="play"] #obs, body[data-mode="play"] #sysMore [data-a="senseObs"]{ display:none }
+  body[data-mode="play"] #obs, body[data-mode="play"] #sysMore [data-a="senseObs"], body[data-mode="play"] #btnIntel{ display:none }
   #infoBox{ min-height:60px; font-size:14.5px; line-height:1.7; color:var(--mint) }
   #infoBox b{ color:var(--yellow) }
   #infoBox .tag{ color:#7fce9e; font-size:11px; display:block; margin-top:3px }
@@ -140,6 +140,9 @@
   #obs .oi.off img{ filter:grayscale(1); opacity:.45 }
   #obs .oi i{ position:absolute; right:-3px; top:-2px; width:.62em; height:.62em; border-radius:50%; border:1px solid #000 }
   #obs td img.moji.lit{ width:1.5em; height:1.5em; vertical-align:middle }
+  #obs .infoSec{ color:#7fce9e; font-weight:700; font-size:13.5px; margin-top:8px }
+  #obs .infoSec span{ color:#5a8f6e; font-weight:400; font-size:12px }
+  #missionBody .goal .xy{ color:var(--yellow); font-weight:400; font-size:14px; margin-left:4px }
   /* 指令篇（一週目）：指令列；不顯示 Blockly */
   body[data-mode="command"] #btnRun, body[data-mode="command"] #btnStop,
   body[data-mode="play"] #btnRun, body[data-mode="play"] #btnStop{ display:none }
@@ -260,7 +263,8 @@
         <button class="key sys" id="btnReset" title="reset()：這一關重來（R）">重來</button>
         <button class="key sys" id="btnMore" title="更多系統指令" aria-haspopup="true">⋯</button>
         <div id="sysMore">
-          <button class="key sys" data-a="senseObs" title="list()：列出觀測表">觀測</button>
+          <button class="key sys" id="btnIntel" title="intel()：列出情報（出發前就知道的）">情報</button>
+          <button class="key sys" data-a="senseObs" title="list()：列出探測表（忍者現在感覺到的）">探測</button>
           <button class="key sys" id="btnStory" title="story()：匿名線人的劇情">劇情</button>
           <button class="key sys" id="btnMission" title="mission()：任務目標、規則與玩法">任務</button>
           <button class="key sys" id="btnStatus" title="status()：步數、送出次數、封包、鑰匙">狀態</button>
@@ -450,7 +454,7 @@ function observation(){
   far.sort((a,b)=>(Math.abs(a.x-nx)+Math.abs(a.y-ny))-(Math.abs(b.x-nx)+Math.abs(b.y-ny)) || a.y-b.y || a.x-b.x);
   return rows.concat(far);
 }
-// 終端機用的觀測表：像 SQL 查詢結果，欄位對齊（等寬字型裡中文佔 2 格，所以按「顯示寬度」補空白）
+// 終端機用的探測表：像 SQL 查詢結果，欄位對齊（等寬字型裡中文佔 2 格，所以按「顯示寬度」補空白）
 const dispW = t => [...String(t)].reduce((n,c)=> n + ((c.charCodeAt(0)>0x2e7f || (c.charCodeAt(0)>=0x2190 && c.charCodeAt(0)<=0x21ff)) ? 2 : 1), 0);   // 中文與箭頭在這個字型裡都佔 2 格
 const padR = (t,w) => t + " ".repeat(w - dispW(t));
 function obsTable(){
@@ -461,13 +465,27 @@ function obsTable(){
   const line = r => "|" + r.map((t,c)=>" "+padR(t,w[c])+" ").join("|") + "|";
   return [bar, line(head), bar, ...rows.map(line), bar, `(${rows.length} rows)`].join("\n");
 }
-// 「觀測」按鈕＝下指令 list()：先印出指令，再印表格（系統輸出，不加時間戳）
+// 「探測」按鈕＝下指令 list()：先印出指令，再印表格（系統輸出，不加時間戳）
 function showObs(){
   logMsg(`<span class="ps1">${PS1}</span>list()`, "cmd");
   logMsg(`<span class="plain" style="padding-left:0">${obsTable()}</span>`, "out");
   const b=document.getElementById("scriptLog"); b.scrollTop=b.scrollHeight;
 }
-// 觀測表（側欄）的物件欄用圖示；滑鼠移上去仍看得到「名稱(編號)」。終端機的 list() 維持純文字。
+// 情報（任務簡報）：出發前就知道的資訊。欄位與探測表相同（物件、X、Y、方向、有光）；第 0 筆＝目標卷軸，之後有出口、其他已知物件就往後加
+function briefing(){ return [{ slot:"目標", obj:5, x:L.data[0].x, y:L.data[0].y, dir:-1, lit:false }]; }
+function asciiTable(head, rows){
+  const w = head.map((h,c)=> Math.max(dispW(h), ...rows.map(r=>dispW(r[c]))));
+  const bar = "+" + w.map(n=>"-".repeat(n+2)).join("+") + "+";
+  const line = r => "|" + r.map((t,c)=>" "+padR(t,w[c])+" ").join("|") + "|";
+  return [bar, line(head), bar, ...rows.map(line), bar, `(${rows.length} rows)`].join("\n");
+}
+function cmdIntel(){
+  sysEcho("intel()");
+  const rows = briefing().map((r,i)=>[String(i), r.slot, `${OBJ_NAMES[r.obj]}(${r.obj})`, `(${r.x},${r.y})`]);
+  logMsg(`<span class="plain" style="padding-left:0">${asciiTable(["#","項目","物件","座標"], rows)}</span>`, "out");
+  const b=document.getElementById("scriptLog"); b.scrollTop=b.scrollHeight;
+}
+// 探測表（側欄）的物件欄用圖示；滑鼠移上去仍看得到「名稱(編號)」。終端機的 list() 維持純文字。
 const OBJ_CODES = ["2B1B","1F977","1F9F1","1F4A1","1F4A1","1F4DC","1F511","1F511","1F511","1F512","1F512","1F512","1F6A7"];
 function objIcon(o){
   const id = (o>=6&&o<=8) ? o-5 : (o>=9&&o<=11) ? o-8 : 0;
@@ -475,8 +493,12 @@ function objIcon(o){
 }
 function renderObs(){
   const el = document.getElementById("obs"); if(!el) return;
-  const rows = observation();
-  let h = `<summary class="secHead"><img class="moji" src="assets/openmoji/1F440.svg"> 觀測資訊 <span>共 ${rows.length} 筆（夜視＋有光的視野）</span></summary>`;
+  const rows = observation(), intel = briefing();
+  let h = `<summary class="secHead"><img class="moji" src="assets/openmoji/1F440.svg"> 滲透資訊 <span>情報 ${intel.length} 筆・探測 ${rows.length} 筆</span></summary>`;
+  h += `<div class="infoSec">情報 <span>出發前就知道的</span></div>`;
+  h += `<table class="obsTbl intelTbl"><tr><th>#</th><th>物件</th><th>座標</th></tr>`;
+  intel.forEach((r,i)=>{ h += `<tr><td>${i} <span class="slot">${r.slot}</span></td><td>${objIcon(r.obj)}</td><td>(${r.x},${r.y})</td></tr>`; });
+  h += `</table><div class="infoSec">探測 <span>忍者現在感覺到的（夜視＋有光的視野）</span></div>`;
   h += `<table class="obsTbl"><tr><th>#</th><th>物件</th><th>座標</th><th>向</th><th>光</th></tr>`;
   rows.forEach((r,i)=>{
     h += `<tr><td>${i}${r.slot?` <span class="slot">${r.slot}</span>`:""}</td><td>${objIcon(r.obj)}</td><td>(${r.x},${r.y})</td><td>${r.dir<0?"－":COMPASS[r.dir]}</td><td>${r.lit ? `<img class="moji lit" src="assets/openmoji/1F315.svg" title="有光">` : `<img class="moji lit" src="assets/openmoji/1F311.svg" title="沒有光">`}</td></tr>`;
@@ -679,7 +701,7 @@ function showHelp(){
     : MODE==="play"
     ? ['run("W")　按動作鍵就立刻執行（也可用鍵盤 W A D S）','動作：W 前進　A 左轉　D 右轉　S 破壞']
     : ['run("W")　按動作鍵就立刻執行（也可用鍵盤 W A D S）','右邊積木可寫腳本，按「執行腳本」','動作：W 前進　A 左轉　D 右轉　S 破壞'];
-  rows.concat(["青框＝視野　深青＝夜視　踩到有光的格子就失敗",(MODE==="play" ? "系統：info(x,y) story() mission() status() clear() reset() exit()" : "系統：list() info(x,y) story() mission() status() clear() reset() exit()"),"點地圖格子＝info(x,y)"]).forEach(r=>logMsg(`<span class="plain">${r}</span>`,"out"));   // 系統說明：不加時間戳（時間戳只給「真的執行動作」）
+  rows.concat(["青框＝視野　深青＝夜視　踩到有光的格子就失敗",(MODE==="play" ? "系統：info(x,y) story() mission() status() clear() reset() exit()" : "系統：intel() list() info(x,y) story() mission() status() clear() reset() exit()"),"點地圖格子＝info(x,y)"]).forEach(r=>logMsg(`<span class="plain">${r}</span>`,"out"));   // 系統說明：不加時間戳（時間戳只給「真的執行動作」）
   const b=document.getElementById("scriptLog"); b.scrollTop=b.scrollHeight;
 }
 document.getElementById("btnHelp").addEventListener("click", ()=>{ document.getElementById("btnHelp").blur(); showHelp(); });
@@ -700,7 +722,8 @@ const CH_INFO = (typeof STORY!=="undefined" && STORY.chapters[CH]) || null;
 const ROUND_LINE = (typeof STORY!=="undefined" && STORY.rounds && STORY.rounds[MODE] && CH_INFO) ? STORY.rounds[MODE].replace("{company}", CH_INFO.company) : "";
 const STORY_TEXT = (LV===1 && ROUND_LINE) ? ROUND_LINE : ((typeof STORY!=="undefined" && STORY.levels[KEY]) || L.hint || "");   // 二週目以後的第 1 關：公司沒記取教訓又回來了
 function missionRows(html){
-  const rows = [["目標", html ? `取走地圖上的 ${moji("1F4DC")} 機密卷軸（證據）` : "取走地圖上的機密卷軸（證據）"]];
+  const xy = MODE!=="play" ? `　(${L.data[0].x},${L.data[0].y})` : "";
+  const rows = [["目標", (html ? `取走地圖上的 ${moji("1F4DC")} 機密卷軸（證據）` : "取走地圖上的機密卷軸（證據）") + xy]];
   if(L.bulbs.length) rows.push(["規則","別踩有光的格子，被光照到就被發現了"]);
   if(L.locks.length) rows.push(["規則","撿到鑰匙會自動帶著，同色的門鎖就能通過"]);
   if((L.tools.packet||0)>0) rows.push(["規則",`有 ${L.tools.packet} 個惡意封包：「破壞」會癱瘓正前方 ${PACKET_RANGE} 格內第一盞燈`]);
@@ -724,7 +747,7 @@ function renderSideCards(){
   if((L.tools.packet||0)>0) rules.push(`${moji("shuriken")} 破壞燈泡 ×${L.tools.packet}`);
   if(MODE==="command" && SENDS_LIMIT!==null) rules.push(`${moji("1F4E4")} 最多送出 ${SENDS_LIMIT} 次`);
   document.getElementById("missionBody").innerHTML =
-    `<div class="goal">${moji("1F4DC")} 取走卷軸</div>` + rules.map(r=>`<div class="rl">${r}</div>`).join("") +
+    `<div class="goal">${moji("1F4DC")} 取走卷軸${MODE!=="play" ? `<span class="xy">(${L.data[0].x},${L.data[0].y})</span>` : ""}</div>` + rules.map(r=>`<div class="rl">${r}</div>`).join("") +
     (L.hint ? `<button class="tipBtn" id="tipBtn">${moji("1F4A1")} 提示</button><div id="tipBody" hidden>${L.hint}</div>` : "");
   const tipBtn = document.getElementById("tipBtn");
   if(tipBtn){
@@ -757,6 +780,7 @@ const sysMore = document.getElementById("sysMore");
 document.getElementById("btnMore").addEventListener("click", e=>{ e.stopPropagation(); e.currentTarget.blur(); sysMore.classList.toggle("open"); });
 sysMore.addEventListener("click", ()=>sysMore.classList.remove("open"));
 document.addEventListener("click", ()=>sysMore.classList.remove("open"));
+sysBtn("btnIntel", cmdIntel);
 sysBtn("btnStory", cmdStory);
 sysBtn("btnMission", cmdMission);
 sysBtn("btnStatus", cmdStatus);
@@ -925,27 +949,34 @@ Blockly.defineBlocksWithJsonArray([
   { "type":"sp_shoot", "message0":"破壞", "previousStatement":null, "nextStatement":null,
     "colour":0, "tooltip":"朝面向射出惡意封包，命中前方射程內第一盞燈泡並使其癱瘓（數量有限）" },
   // 自己（觀測表第 0 列的捷徑）
-  { "type":"sp_me_x", "message0":"我的 X", "output":"Number", "colour":260, "tooltip":"忍者目前的 X 座標（觀測表第 0 筆）" },
-  { "type":"sp_me_y", "message0":"我的 Y", "output":"Number", "colour":260, "tooltip":"忍者目前的 Y 座標（觀測表第 0 筆）" },
+  { "type":"sp_me_x", "message0":"我的 X", "output":"Number", "colour":260, "tooltip":"忍者目前的 X 座標（探測表第 0 筆）" },
+  { "type":"sp_me_y", "message0":"我的 Y", "output":"Number", "colour":260, "tooltip":"忍者目前的 Y 座標（探測表第 0 筆）" },
   { "type":"sp_facing", "message0":"我的面向", "output":"Number", "colour":260,
     "tooltip":"忍者目前的面向（數字：0→ 2↓ 4← 6↑；八方向順時針每 45°，奇數是斜向）" },
   { "type":"sp_dir", "message0":"方向 %1",
     "args0":[{ "type":"field_dropdown", "name":"DIR", "options":[["→","0"],["↓","2"],["←","4"],["↑","6"]] }],
     "output":"Number", "colour":260, "tooltip":"方向（拿來跟「我的面向」比較；實際數字：→0 ↓2 ←4 ↑6）" },
-  // 觀測表：每一筆有 物件編號、X、Y、方向、有沒有光
-  { "type":"sp_obs_count", "message0":"觀測筆數", "output":"Number", "colour":65,
+  // 探測表：每一筆有 物件編號、X、Y、方向、有沒有光
+  { "type":"sp_obs_count", "message0":"探測筆數", "output":"Number", "colour":65,
     "tooltip":"目前看得到的東西一共有幾筆（長度會變；一定有 #0 自己、#1 前方、#2 左方、#3 右方）" },
   { "type":"sp_slot", "message0":"%1",
     "args0":[{ "type":"field_dropdown", "name":"SLOT", "options":SLOT_OPTS }],
     "output":"Number", "colour":65, "tooltip":"固定的筆號：自己 0、前方 1、左方 2、右方 3" },
-  { "type":"sp_obs_get", "message0":"觀測 第 %1 筆 的 %2",
+  { "type":"sp_obs_get", "message0":"探測 第 %1 筆 的 %2",
     "args0":[{ "type":"input_value", "name":"I", "check":"Number" }, { "type":"field_dropdown", "name":"FIELD", "options":FIELD_OPTS }],
     "inputsInline":true, "output":null, "colour":65,
-    "tooltip":"觀測表第幾筆的 物件編號／X／Y／方向／有沒有光（有光＝真／假）。沒有這一筆＝-1（有光＝假）；沒有方向的東西＝-1" },
+    "tooltip":"探測表第幾筆的 物件編號／X／Y／方向／有沒有光（有光＝真／假）。沒有這一筆＝-1（有光＝假）；沒有方向的東西＝-1" },
   // 物件編號常數
   { "type":"sp_obj", "message0":"物件 %1",
     "args0":[{ "type":"field_dropdown", "name":"OBJ", "options":OBJ_OPTS }],
-    "output":"Number", "colour":30, "tooltip":"物件編號（拿來跟「觀測…的物件」比較）" }
+    "output":"Number", "colour":30, "tooltip":"物件編號（拿來跟「探測…的物件」比較）" },
+  // 情報（出發前就知道的）：第 0 筆＝目標卷軸
+  { "type":"sp_intel_count", "message0":"情報筆數", "output":"Number", "colour":190, "tooltip":"出發前就知道的情報一共有幾筆（第 0 筆是目標卷軸）" },
+  { "type":"sp_intel_get", "message0":"情報 第 %1 筆 的 %2",
+    "args0":[{ "type":"input_value", "name":"I", "check":"Number" }, { "type":"field_dropdown", "name":"FIELD", "options":[["物件","obj"],["X","x"],["Y","y"]] }],
+    "inputsInline":true, "output":null, "colour":190, "tooltip":"情報表第幾筆的 物件編號／X／Y。沒有這一筆＝-1" },
+  { "type":"sp_goal_x", "message0":"目標 X", "output":"Number", "colour":190, "tooltip":"卷軸的 X 座標（情報第 0 筆）" },
+  { "type":"sp_goal_y", "message0":"目標 Y", "output":"Number", "colour":190, "tooltip":"卷軸的 Y 座標（情報第 0 筆）" }
 ]);
 
 const slot1 = { shadow:{ type:"sp_slot", fields:{ SLOT:"1" } } };
@@ -962,7 +993,12 @@ const toolbox = {
     { kind:"block", type:"sp_me_y" },
     { kind:"block", type:"sp_facing" },
     { kind:"block", type:"sp_dir" },
-    { kind:"label", text:"觀測表" },
+    { kind:"label", text:"情報" },
+    { kind:"block", type:"sp_goal_x" },
+    { kind:"block", type:"sp_goal_y" },
+    { kind:"block", type:"sp_intel_count" },
+    { kind:"block", type:"sp_intel_get", inputs:{ I:num(0) } },
+    { kind:"label", text:"探測" },
     { kind:"block", type:"sp_obs_count" },
     { kind:"block", type:"sp_slot" },
     { kind:"block", type:"sp_obs_get", inputs:{ I:slot1 } },
@@ -1010,6 +1046,10 @@ forBlock["sp_obs_count"]    = () => ["api.obsCount()", ORD];
 forBlock["sp_slot"]         = b => [b.getFieldValue("SLOT"), ORD_ATOM];
 forBlock["sp_obs_get"]      = b => [`api.obs(${idx(b)}, "${b.getFieldValue("FIELD")}")`, ORD];
 forBlock["sp_obj"]          = b => [b.getFieldValue("OBJ"), ORD_ATOM];
+forBlock["sp_intel_count"] = () => ["api.intelCount()", ORD];
+forBlock["sp_intel_get"]   = b => [`api.intel(${idx(b)}, "${b.getFieldValue("FIELD")}")`, ORD];
+forBlock["sp_goal_x"]      = () => ["api.intel(0, 'x')", ORD];
+forBlock["sp_goal_y"]      = () => ["api.intel(0, 'y')", ORD];
 // ── 函式積木：裡面的動作積木會產生 await，所以函式要宣告成 async function、呼叫端也要 await ──
 (function patchProcedures(){
   const AWAIT = gen.Order?.AWAIT ?? gen.ORDER_AWAIT ?? ORD;
@@ -1048,7 +1088,9 @@ const api = {
   turnRight: async ()=>{ if(over||scriptAbort) throw new ScriptStopped(); turn(2); await sleep(180); },
   shoot: async ()=>{ if(over||scriptAbort) throw new ScriptStopped(); shoot(); await sleep(280); },
   obsCount: ()=>observation().length,
-  obs: (i,f)=>{ const r=observation()[i]; return r ? r[f] : (f==="lit" ? false : -1); },   // 沒有這一筆：有光＝假、其他＝-1（-1 在條件裡會被當成真）
+  obs: (i,f)=>{ const r=observation()[i]; return r ? r[f] : (f==="lit" ? false : -1); },
+  intelCount: ()=>briefing().length,
+  intel: (i,f)=>{ const r=briefing()[i]; return r ? r[f] : (f==="lit" ? false : -1); },   // 情報：同樣的欄位，沒有這一筆＝-1   // 沒有這一筆：有光＝假、其他＝-1（-1 在條件裡會被當成真）
 };
 
 const btnRun = document.getElementById("btnRun"), btnStop = document.getElementById("btnStop");
