@@ -4,231 +4,213 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="icon" href="assets/openmoji/1F977.svg">
-<title>Shadow Protocol · 關卡選擇</title>
+<title>暗影協定 Shadow Protocol</title>
 <style>
-  :root{
-    --green:#0f0; --green-dim:#0a0; --mint:#d8ffd6;
-    --cyan:#0ff; --magenta:#f0f; --yellow:#ff0; --bg:#0a0a0b;
-  }
+  :root{ --green:#0f0; --green-dim:#0a0; --mint:#d8ffd6; --cyan:#0ff; --yellow:#ff0; --bg:#0a0a0b; }
   *{box-sizing:border-box;margin:0;padding:0}
-  body{
-    background:radial-gradient(1200px 620px at 50% -12%, #17181a 0%, var(--bg) 60%);
-    color:var(--mint); min-height:100vh; padding:26px 16px 60px;
-    font-family: ui-sans-serif, system-ui, "Noto Color Emoji","Segoe UI Emoji", Arial;
-  }
-  header{text-align:center; margin-bottom:14px}
-  h1{color:var(--green); letter-spacing:5px; font-size:30px; text-shadow:0 0 16px rgba(0,255,0,.45)}
-  .sub{color:#7fce9e; font-size:13px; letter-spacing:2px; margin-top:6px}
-  .tagline{color:#5a8f6e; font-size:12px; margin-top:8px}
-  .wrap{max-width:900px; margin:0 auto}
+  body{ background:radial-gradient(1200px 620px at 50% -12%, #17181a 0%, var(--bg) 60%); color:var(--mint); min-height:100vh; padding:16px 16px 40px;
+    font-family: ui-sans-serif, system-ui, "Noto Color Emoji","Segoe UI Emoji", Arial; }
+  img.moji{ width:1.3em; height:1.3em; vertical-align:-0.25em }
+  .demoBar{ position:fixed; top:8px; right:8px; z-index:50; background:#2a2200; border:1px dashed var(--yellow); color:var(--yellow); border-radius:8px; padding:6px 10px; font-size:12px }
+  .demoBar select{ background:#111; color:var(--yellow); border:1px solid #6b5a00; border-radius:5px; padding:2px 4px; font-size:12px }
+  header.hero{ max-width:720px; margin:30px auto 20px; text-align:center }
+  .sr{ position:absolute; left:-9999px }
+  .banner{ display:block; width:100%; height:auto; border-radius:14px; border:1px solid var(--green-dim); box-shadow:0 0 28px rgba(0,255,0,.18), 0 0 60px rgba(255,40,70,.10) }
+  .tagline{ color:#7fce9e; font-size:14px; margin-top:12px }
+  .wrap{ max-width:720px; margin:0 auto }
+  .hint{ border:1px dashed #6b5a00; color:#d8c24a; background:#1a1600; border-radius:10px; padding:10px 14px; font-size:13px; line-height:1.7; margin-bottom:14px }
 
-  /* 手動 / 二周目 切換 */
-  .modes{display:flex; gap:10px; justify-content:center; margin:18px 0 24px}
-  .mode{
-    background:#202327; border:1px solid var(--green-dim); color:#7fce9e; border-radius:8px;
-    padding:8px 16px; font-size:13px; cursor:pointer; transition:.14s; display:flex; gap:6px; align-items:center; justify-content:center; flex:0 0 190px;
-  }
-  .mode.active{border-color:var(--green); color:var(--green); box-shadow:0 0 12px rgba(0,255,0,.3)}
-  .mode.locked{opacity:.5; cursor:not-allowed}
-  .mode small{color:#5a8f6e; font-size:10px}
+  /* 繼續 */
+  .cont{ display:flex; align-items:center; gap:14px; text-decoration:none; color:var(--green); background:#10281a; border:2px solid var(--green); border-radius:14px;
+    padding:18px 22px; box-shadow:0 0 22px rgba(0,255,0,.25); transition:.14s }
+  .cont:hover{ box-shadow:0 0 30px rgba(0,255,0,.5); transform:translateY(-1px) }
+  .cont .play img.moji{ width:44px; height:44px }
+  .cont .t1{ font-size:20px; font-weight:700; letter-spacing:1px }
+  .cont .t2{ font-size:13px; color:#8fd7ab; margin-top:3px }
 
-  .chap{
-    display:flex; gap:16px; align-items:center; position:relative;
-    background:#202327; border:1px solid var(--green-dim); border-radius:12px;
-    padding:16px 18px; margin-bottom:14px; transition:.14s;
-  }
-  .chap:hover{border-color:var(--green); box-shadow:0 0 14px rgba(0,255,0,.2)}
-  .chap .ic{font-size:44px; line-height:1; width:56px; text-align:center; flex:0 0 auto}
-  .chap .body{flex:1; min-width:0}
-  .chap .top{display:flex; align-items:baseline; gap:10px}
-  .chap .cn{font-family:ui-monospace,monospace; color:var(--green-dim); font-size:12px}
-  .chap .nm{font-size:17px; font-weight:700; color:var(--mint)}
-  .chap .co{font-size:12px; color:#ffb74d; border:1px solid #6b4a1d; border-radius:5px; padding:0 6px}
-  .chap .cc{font-size:12px; color:#8fd7ab; margin-top:3px}
-  .chap .cc b{color:var(--cyan)}
-  .chap .prog{margin-left:auto; font-family:ui-monospace,monospace; font-size:12px; color:#7fce9e; flex:0 0 auto}
-  /* 10 關的點 */
-  .dots{display:flex; gap:5px; margin-top:10px; flex-wrap:wrap}
-  .dot{
-    width:24px;height:24px;border-radius:6px; display:flex;align-items:center;justify-content:center;
-    font-size:11px; font-family:ui-monospace,monospace; text-decoration:none;
-    border:1px solid var(--green-dim); color:#5a8f6e; background:#17191c; transition:.12s;
-  }
-  a.dot{border-color:var(--green); color:var(--green); box-shadow:0 0 6px rgba(0,255,0,.25)}      /* 可按＝亮綠 */
-  a.dot:hover{border-color:var(--cyan); color:var(--cyan); box-shadow:0 0 10px rgba(0,255,255,.55)} /* 游標碰＝亮青 */
-  .dot.done{border-color:var(--yellow); color:var(--yellow); background:#161400; box-shadow:none}   /* 已通關＝黃 */
-  a.dot.done:hover{border-color:var(--cyan); color:var(--cyan)}
-  .dot.lock{opacity:.4}
-  .chap.locked{opacity:.5; filter:grayscale(.4)}
-  .chap.locked .clock{position:absolute; right:18px; top:16px; font-size:24px}
-  .more{margin-top:30px}
-  .more h2{color:var(--green); font-size:15px; letter-spacing:3px; font-family:ui-monospace,Consolas,monospace; border-left:3px solid var(--green); padding-left:10px; margin-bottom:4px}
-  .more .desc{color:#6fb890; font-size:12px; padding-left:13px; margin-bottom:14px}
-  .bigcard{position:relative; display:flex; gap:18px; align-items:center; background:#202327; border:1px dashed var(--green-dim); border-radius:12px; padding:20px 22px; margin-bottom:12px; opacity:.72}
-  .bigcard .ic{font-size:44px; width:56px; text-align:center; flex:0 0 auto}
-  .bigcard .nm{font-size:18px; font-weight:700; color:var(--mint)}
-  .bigcard .cc{font-size:12px; color:#8fd7ab; margin-top:4px}
-  .bigcard .badge{position:absolute; top:10px; left:12px; font-size:10px; color:#111; background:var(--yellow); padding:1px 7px; border-radius:4px; font-weight:700}
-  /* 可進入的 bigcard：實線邊、不淡化、hover 發光 */
-  a.bigcard{opacity:1; border-style:solid; border-color:var(--green); text-decoration:none; color:inherit; cursor:pointer; transition:box-shadow .15s, transform .15s}
-  a.bigcard:hover{box-shadow:0 0 0 1px var(--green), 0 0 18px rgba(26,255,130,.28); transform:translateY(-1px)}
-  a.bigcard .badge{background:var(--green); color:#04170c}
-  .bigcard .clock{margin-left:auto; font-size:26px; flex:0 0 auto}
-  .foot{text-align:center; margin-top:34px; color:#5a8f6e; font-size:12px}
-  .foot .big{color:#7fce9e; font-size:13px}
-  .reset{margin-top:10px}
-  .reset button{background:#202327;border:1px solid var(--green-dim);color:#7fce9e;border-radius:6px;padding:4px 10px;font-size:11px;cursor:pointer}
-  .reset button:hover{border-color:var(--green);color:var(--green)}
-  img.moji{ width:1.3em; height:1.3em; vertical-align:-0.25em; }
-  /* 手機 */
-  @media (max-width:600px){
-    body{ padding:18px 10px 40px }
-    h1{ font-size:22px; letter-spacing:3px }
-    .tagline{ padding:0 6px }
-    .modes{ flex-direction:column; align-items:stretch; gap:8px; margin:14px 0 18px }
-    .mode{ flex:0 0 auto; padding:11px 14px; font-size:14px }
-    .chap{ padding:12px; gap:10px }
-    .chap .ic{ width:40px; font-size:32px }
-    .chap .top{ flex-wrap:wrap; gap:2px 10px }
-    .chap .nm{ white-space:nowrap }
-    .dots{ gap:6px }
-    .dot{ width:30px; height:30px; font-size:12px }
-    .bigcard{ padding:30px 14px 14px; gap:12px }
-    .bigcard .ic{ width:40px }
-  }
+  /* 推薦卡（一次一張、可關閉；不是解鎖） */
+  .rec{ margin-top:14px; border:1px solid var(--yellow); background:#1d1b00; border-radius:12px; padding:12px 40px 12px 16px; position:relative; font-size:14px; line-height:1.7 }
+  .rec b{ color:var(--yellow) }
+  .rec a{ display:inline-block; margin-top:8px; color:#111; background:var(--yellow); text-decoration:none; font-weight:700; border-radius:8px; padding:7px 12px; font-size:13px }
+  .rec .x{ position:absolute; top:6px; right:8px; background:none; border:none; color:#c9b800; font-size:16px; cursor:pointer }
+
+  /* 三種玩法 */
+  .sec{ font-size:13px; color:#7fce9e; margin:20px 0 8px; letter-spacing:1px }
+  .modes{ display:flex; gap:10px; flex-wrap:wrap }
+  .mode{ flex:1 1 200px; background:#202327; border:1px solid var(--green-dim); border-radius:12px; padding:12px 14px; cursor:pointer; position:relative; text-align:left; color:var(--mint) }
+  .mode:hover{ border-color:var(--green) }
+  .mode.on{ border-color:var(--green); box-shadow:0 0 14px rgba(0,255,0,.3); background:#17261c }
+  .mode .nm{ font-size:16px; font-weight:700; display:flex; align-items:center; gap:6px }
+  .mode .ds{ font-size:12.5px; color:#8fd7ab; margin-top:4px; line-height:1.5 }
+  .mode .pr{ font-family:ui-monospace,monospace; font-size:12px; color:#7fce9e; margin-top:6px }
+  .tag{ position:absolute; top:-9px; right:10px; font-size:11px; color:#04170c; background:var(--green); padding:1px 8px; border-radius:6px; font-weight:700 }
+
+  /* 目前這一章 */
+  .card{ background:#202327; border:1px solid var(--green-dim); border-radius:12px; padding:16px 18px; margin-top:12px }
+  .card .top{ display:flex; gap:14px; align-items:center }
+  .card .ic img.moji{ width:44px; height:44px }
+  .nm2{ font-size:18px; font-weight:700 }
+  .co{ font-size:12px; color:#ffb74d; border:1px solid #6b4a1d; border-radius:5px; padding:0 6px; margin-left:8px; font-weight:400 }
+  .note{ font-size:13px; color:#8fd7ab; margin-top:4px }
+  .grow{ flex:1 }
+  .bar{ height:8px; background:#17191c; border:1px solid #234; border-radius:6px; margin-top:12px; overflow:hidden }
+  .bar i{ display:block; height:100%; background:linear-gradient(90deg,#0a0,#0f0) }
+  .prog{ font-family:ui-monospace,monospace; font-size:12px; color:#7fce9e; margin-top:5px; display:flex; justify-content:space-between }
+  .toggle{ background:none; border:none; color:#7fce9e; cursor:pointer; font-size:13px; padding:0 }
+  .dots{ display:none; margin-top:12px } .dots.open{ display:block }
+  .dotrow{ display:flex; gap:6px; flex-wrap:wrap }
+  .dot{ width:36px; height:36px; border-radius:8px; display:flex; align-items:center; justify-content:center; font-size:13px; font-family:ui-monospace,monospace; text-decoration:none;
+    border:1px solid var(--green); color:var(--green); background:#17191c }
+  .dot:hover{ border-color:var(--cyan); color:var(--cyan) }
+  .dot.done{ border-color:var(--yellow); color:var(--yellow); background:#161400 }
+  .dot.cur{ background:#0b2a14; box-shadow:0 0 12px rgba(0,255,0,.55) }
+  #dotInfo{ font-size:13px; color:#8fd7ab; margin-top:8px; min-height:1.4em }
+
+  .defend img.moji{ width:26px; height:26px }
+  details.more{ margin-top:12px }
+  details.more > summary{ cursor:pointer; list-style:none; color:#7fce9e; font-size:14px; padding:6px 2px }
+  details.more > summary::-webkit-details-marker{ display:none }
+  details.more > summary::before{ content:"▸ " } details.more[open] > summary::before{ content:"▾ " }
+  .row{ display:flex; align-items:center; gap:12px; background:#1b1d20; border:1px solid #2a3a2f; border-radius:10px; padding:10px 14px; margin-top:8px; font-size:14px; cursor:pointer }
+  .row:hover{ border-color:var(--green-dim) }
+  .row .ic img.moji{ width:26px; height:26px }
+  .row .small{ font-size:12px; color:#7fce9e; font-family:ui-monospace,monospace }
+
+  /* 換你來守：低調的小入口 */
+  .defend{ display:flex; align-items:center; gap:10px; margin-top:22px; padding:10px 14px; border:1px solid #1e4a52; border-radius:10px; color:#7fd7e8; text-decoration:none; font-size:14px; background:#0d1b1e }
+  .defend:hover{ border-color:var(--cyan) }
+  .defend span.s{ color:#5a8f9a; font-size:12px; margin-left:auto }
+
+  footer{ max-width:720px; margin:30px auto 0; text-align:center; color:#5a8f6e; font-size:12px; line-height:1.9 }
+  footer details{ display:inline-block; text-align:left }
+  footer summary{ cursor:pointer; color:#7fce9e; list-style:none }
+  footer summary::-webkit-details-marker{ display:none }
+  footer a{ color:#7fce9e; cursor:pointer; text-decoration:underline }
+  @media (max-width:600px){ header.hero{ margin-top:6px } .cont{ padding:14px } .cont .t1{ font-size:17px } }
 </style>
 </head>
 <body>
-<header>
-  <h1>SHADOW&nbsp;PROTOCOL</h1>
-  <div class="sub">資安大冒險 · 潛行策略</div>
-  <div class="tagline"><img class="moji" src="assets/openmoji/1F977.svg"> 你是滲透程式，闖過每一道防禦——知己知彼，才懂如何自保</div>
+<header class="hero">
+  <h1 class="sr">暗影協定 Shadow Protocol</h1>
+  <picture>
+    <source media="(max-width:640px)" srcset="assets/banner-640.webp">
+    <img class="banner" src="assets/banner-1200.webp" width="1200" height="514" alt="暗影協定 Shadow Protocol：忍者與機器人守衛在探照燈下對峙">
+  </picture>
+  <div class="tagline">你是俠盜：潛進無良公司的主機，把證據帶出來</div>
 </header>
 
-<div class="wrap">
-  <div class="modes" role="radiogroup" aria-label="玩法">
-    <div class="mode active" role="radio" aria-checked="true" tabindex="0" data-mode="play"><img class="moji" src="assets/openmoji/1F579.svg"> 遊玩篇</div>
-    <div class="mode" role="radio" aria-checked="false" tabindex="0" data-mode="command"><img class="moji" src="assets/openmoji/1F4DF.svg"> 指令篇</div>
-    <div class="mode" role="radio" aria-checked="false" tabindex="0" data-mode="script"><img class="moji" src="assets/openmoji/blockly-blocks.svg"> 腳本篇</div>
-    <div class="mode locked" role="radio" aria-checked="false" aria-disabled="true" data-mode="ai" title="尚未開放"><img class="moji" src="assets/openmoji/1F9E0.svg"> 智能篇</div>
-  </div>
+<main class="wrap">
+  <a id="cont" class="cont" href="#"></a>
+  <div id="rec"></div>
 
-  <div id="chaps"></div>
+  <div class="sec">選一種玩法</div>
+  <div id="modes" class="modes"></div>
 
-  <section class="more">
-    <h2>更多玩法</h2>
-    <div class="desc">潛入篇（攻）練成後，換你當防守方——知己知彼的下半場。</div>
-    <a class="bigcard" href="editor.html">
-      <div class="badge">可試玩</div>
-      <div class="ic"><img class="moji" src="assets/openmoji/1F3F0.svg"></div>
-      <div>
-        <div class="nm">佈防篇 · 蓋你的主機</div>
-        <div class="cc">用破關賺的資源與道具，設計自己的防禦堡壘、守護資料（入口到每份 data 必須留通路＝可用性）</div>
-      </div>
-      <div class="clock">→</div>
-    </a>
-    <div class="bigcard">
-      <div class="badge">建置中</div>
-      <div class="ic"><img class="moji" src="assets/openmoji/2694-FE0F.svg"></div>
-      <div>
-        <div class="nm">攻城篇 · 攻防 PvP</div>
-        <div class="cc">互攻主機：你破解我的堡壘、我破解你的——知己知彼的最終試煉</div>
-      </div>
-      <div class="clock"><img class="moji" src="assets/openmoji/1F6A7.svg"></div>
-    </div>
-  </section>
+  <section id="cur" class="card"></section>
+  <details class="more" id="more"><summary>其他章節</summary><div id="chaps"></div><div class="row" style="cursor:default;opacity:.6"><span class="grow">第 3–5 章　建置中</span></div></details>
 
-  <div class="foot">
-    <div class="big" id="footBig">5 章 × 10 關 · 四種玩法</div>
-    進度存本機瀏覽器。
-    <div style="margin-top:8px">遊戲裡的入侵是虛構的。現實中，未經允許進入別人的電腦是違法的。</div>
-    <div class="reset"><button id="resetBtn"><img class="moji" src="assets/openmoji/1F9F9.svg"> 清除進度</button></div>
-  </div>
-</div>
+  <a class="defend" href="editor.html"><img class="moji" src="assets/openmoji/1F3F0.svg" alt=""><b>換你來守</b><span class="s">蓋一座讓人難闖的主機</span></a>
+</main>
+
+<footer>
+  遊戲裡的入侵是虛構的。現實中，未經允許進入別人的電腦是違法的。<br>
+  進度只存在這台裝置的這個瀏覽器。<br>
+  <details><summary><img class="moji" src="assets/openmoji/1F6E0-FE0F.svg" alt=""> 設定</summary><a id="reset">清除進度</a></details>
+</footer>
 
 <script src="campaign.js"></script>
 <script src="js/story.js"></script>
 <script>
-// ── OpenMoji 圖示（版權+跨裝置一致性考量，不吃系統 emoji 字型）──
-function moji(code){ return `<img class="moji" src="assets/openmoji/${code}.svg">`; }
-
-// ── 5 章（依設計文件 SP遊戲設計_攻防全循環，2026-07-01 章節修訂）──
-const CHAPTERS = [
-  { ic:"1F511", nm:"越牆盜鑰",     cc:"1-5 繞防火牆偷資料 → 6-10 找<b>鑰匙</b>破<b>門鎖</b>（存取控制）" },
-  { ic:"1F4A1", nm:"光網與干擾器", cc:"11-15 主機加裝<b>監控燈</b> → 16-20 用<b>惡意封包</b>精準癱瘓節點" },
-  { ic:"1F526", nm:"雷射迴廊",     cc:"線性<b>定向感應</b>：打不熄，只能打偏改向" },
-  { ic:"1F46E", nm:"巡邏突破",     cc:"讀懂<b>固定巡邏</b>、抓時間空檔（可接 Blockly）" },
-  { ic:"1F3AF", nm:"總攻核心",     cc:"<b>大面積・多資料・雙警衛</b>，綜合大考" },
+const moji = c => `<img class="moji" src="assets/openmoji/${c}.svg" alt="">`;
+const ORDER = Object.keys(CAMPAIGN), PER = 10, TOTAL = ORDER.length;
+const MODES = [
+  { id:"play",    name:"遊玩篇", ic:"1F579",          ds:"按一下，走一步" },
+  { id:"command", name:"指令篇", ic:"1F4DF",          ds:"先排好動作，再一起送出" },
+  { id:"script",  name:"腳本篇", ic:"blockly-blocks", ds:"用積木讓忍者自己走" },
 ];
-const PER = 10;
-const KEY = "sp_cleared";  // 存 "c-l" 字串陣列，如 "1-3"
-let cleared = JSON.parse(localStorage.getItem(KEY) || "[]");
-const done = (c,l)=> cleared.includes(`${c}-${l}`);
-// 全域線性解鎖：第一關解鎖；某關通了才解鎖下一關
-const UNLOCK_ALL = true;   // 開發用：全解鎖、每關可點；上線改 false 恢復關卡進度鎖
-function unlocked(c,l){
-  if(UNLOCK_ALL) return true;
-  if(c===1 && l===1) return true;
-  if(l>1) return done(c,l-1);
-  return done(c-1,PER);           // 每章第一關 = 前一章最後一關通了
-}
-function chapCleared(c){ let n=0; for(let l=1;l<=PER;l++) if(done(c,l)) n++; return n; }
-function chapUnlocked(c){ return UNLOCK_ALL || c===1 || chapCleared(c-1)===PER; }
-// 只有 campaign.js 裡真的有資料的關卡才能點（第 3～5 章還沒建置）
-const built = (c,l)=> typeof CAMPAIGN!=="undefined" && !!CAMPAIGN[`${c}-${l}`];
-const chapBuilt = c => { for(let l=1;l<=PER;l++) if(built(c,l)) return true; return false; };
-
-document.getElementById("footBig").textContent = `5 章 × 10 關 · 四種玩法（目前已開放 ${Object.keys(CAMPAIGN).length} 關）`;
-const box = document.getElementById("chaps");
-CHAPTERS.forEach((ch,ci)=>{
-  const c = ci+1, cu = chapUnlocked(c) && chapBuilt(c), n = chapCleared(c);
-  const el = document.createElement("div");
-  el.className = "chap" + (cu ? "" : " locked");
-  let dots = "";
-  for(let l=1;l<=PER;l++){
-    const u = unlocked(c,l) && built(c,l), d = done(c,l) && built(c,l);
-    const cls = d ? "dot done" : (u ? "dot cur" : "dot lock");
-    dots += (u && !d) || d
-      ? `<a class="${cls}" data-ch="${c}" data-lv="${l}" href="game.html?ch=${c}&lv=${l}">${l}</a>`
-      : `<span class="${cls}">${l}</span>`;
+const CHS = [{ic:"1F511",nm:"越牆盜鑰"},{ic:"1F4A1",nm:"光網與干擾器"}];
+// 進度：每種玩法各存一份「通關過的關卡」，全部開放，只用來打勾與決定「繼續」
+function load(){
+  let p = {}, last = null;
+  try{ p = JSON.parse(localStorage.getItem("sp_prog") || "null") || {}; }catch(e){}
+  if(!Object.keys(p).length){   // 舊存檔（只有一份 sp_cleared）當作遊玩篇
+    try{ const old = JSON.parse(localStorage.getItem("sp_cleared") || "[]"); if(old.length) p = { play: old }; }catch(e){}
   }
-  el.innerHTML = `
-    <div class="ic">${moji(ch.ic)}</div>
-    <div class="body">
-      <div class="top"><span class="cn">CH.${String(c).padStart(2,"0")}</span>
-        <span class="nm">${ch.nm}</span>
-        ${(typeof STORY!=="undefined" && STORY.chapters[c] && STORY.chapters[c].company) ? `<span class="co">${STORY.chapters[c].company}</span>` : ""}
-        <span class="prog">${chapBuilt(c) ? `${n}/${PER}` : "建置中"}</span></div>
-      <div class="cc">${ch.cc}</div>
-      <div class="dots">${dots}</div>
-    </div>
-    ${(cu || !chapBuilt(c)) ? "" : `<div class="clock">${moji("1F512")}</div>`}
-  `;
-  box.appendChild(el);
-});
+  try{ last = JSON.parse(localStorage.getItem("sp_last") || "null"); }catch(e){}
+  return { p, last };
+}
+const ST = load();
+let S = { p:ST.p, last:(ST.last && MODES.some(m=>m.id===ST.last.mode)) ? ST.last.mode : "play" };
+let view = S.last, openDots = false, recClosed = localStorage.getItem("sp_rec_closed") === "1";
+const co = c => (STORY.chapters[c] && STORY.chapters[c].company) || "";
+const has = (m,k) => (S.p[m] || []).includes(k);
+const pOf = m => ORDER.filter(k => has(m,k)).length;
+const nextOf = m => ORDER.find(k => !has(m,k)) || null;
+const href = (k,m) => { const [c,l] = k.split("-"); return `game.html?ch=${c}&lv=${l}&mode=${m}`; };
+const chapDone = (m,c) => { let n = 0; for(let l=1;l<=PER;l++) if(has(m,`${c}-${l}`)) n++; return n; };
 
-// ── 週目單選（radio）：選到的週目會跟著帶進關卡，進關後版面依週目不同 ──
-const OPEN_MODES = ["play", "command", "script"];
-let mode = localStorage.getItem("sp_mode");
-if(!OPEN_MODES.includes(mode)) mode = "play";
-function applyMode(){
-  document.querySelectorAll(".mode").forEach(el=>{
-    const on = el.dataset.mode === mode;
-    el.classList.toggle("active", on); el.setAttribute("aria-checked", on ? "true" : "false");
+function render(){
+  // 繼續
+  const m = S.last, i = pOf(m), nk = nextOf(m), md = MODES.find(x=>x.id===m);
+  const cont = document.getElementById("cont");
+  if(nk){
+    cont.href = href(nk, m);
+    cont.innerHTML = `<span class="play">${moji("25B6")}</span><span><div class="t1">${i===0 ? "開始" : "繼續"}　${nk}　${CAMPAIGN[nk].name}</div><div class="t2">${md.name}　·　${co(+nk[0])}</div></span>`;
+  } else {
+    cont.href = href("1-1", m);
+    cont.innerHTML = `<span class="play">${moji("2B50")}</span><span><div class="t1">${md.name}全部過關！</div><div class="t2">點這裡重新挑戰，或在下面選別的玩法</div></span>`;
+  }
+
+  // 推薦卡：前一種玩法打完第 1 章、下一種還沒玩過 → 推薦一次（可關閉）
+  const rec = document.getElementById("rec"); rec.innerHTML = "";
+  for(let k=1;k<MODES.length;k++){
+    if(!recClosed && chapDone(MODES[k-1].id,1) >= PER && pOf(MODES[k].id) === 0){
+      const line = STORY.rounds[MODES[k].id].replace("{company}", co(1));
+      rec.innerHTML = `<div class="rec"><button class="x" aria-label="關閉">✕</button><b>下一步：換個方式再玩一次</b><br>${line}<br><a href="${href("1-1", MODES[k].id)}">試試${MODES[k].name}</a></div>`;
+      rec.querySelector(".x").onclick = ()=>{ recClosed = true; localStorage.setItem("sp_rec_closed","1"); render(); };
+      break;
+    }
+  }
+
+  // 三種玩法（全部開放；遊玩篇還沒打完時標「建議先玩」）
+  const mw = document.getElementById("modes"); mw.innerHTML = "";
+  MODES.forEach((x,idx)=>{
+    const b = document.createElement("button"); b.className = "mode" + (x.id===view ? " on" : "");
+    b.innerHTML = `${idx===0 && pOf("play") < TOTAL ? '<span class="tag">建議先玩</span>' : ''}<div class="nm">${moji(x.ic)} ${x.name}</div><div class="ds">${x.ds}</div>${pOf(x.id) ? `<div class="pr">${pOf(x.id)} / ${TOTAL} 關</div>` : ""}`;
+    b.onclick = ()=>{ view = x.id; openDots = false; render(); };
+    mw.appendChild(b);
   });
-  document.querySelectorAll("a.dot").forEach(a=>{ a.href = `game.html?ch=${a.dataset.ch}&lv=${a.dataset.lv}&mode=${mode}`; });
-}
-function pickMode(el){
-  if(el.classList.contains("locked")) return;
-  mode = el.dataset.mode; localStorage.setItem("sp_mode", mode); applyMode();
-}
-document.querySelectorAll(".mode").forEach(el=>{
-  el.addEventListener("click", ()=>pickMode(el));
-  el.addEventListener("keydown", e=>{ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); pickMode(el); } });
-});
-applyMode();
 
-document.getElementById("resetBtn").addEventListener("click", ()=>{ localStorage.removeItem(KEY); location.reload(); });
+  // 目前這一章（顯示正在看的玩法）
+  const curCh = +(nextOf(view) || ORDER[TOTAL-1]).split("-")[0];
+  const n = chapDone(view, curCh), story = STORY.chapters[curCh] || {};
+  const cur = document.getElementById("cur");
+  cur.innerHTML = `<div class="top"><div class="ic">${moji(CHS[curCh-1].ic)}</div><div class="grow"><div class="nm2">${CHS[curCh-1].nm}<span class="co">${co(curCh)}</span></div><div class="note">${story.note || ""}</div></div></div>
+    <div class="bar"><i style="width:${n/PER*100}%"></i></div>
+    <div class="prog"><span>${n} / ${PER} 關</span><button class="toggle" id="tg">${openDots ? "▾ 收起" : "▸ 選關"}</button></div>
+    <div class="dots ${openDots ? "open" : ""}"><div class="dotrow" id="dots"></div><div id="dotInfo">&nbsp;</div></div>`;
+  const dr = cur.querySelector("#dots");
+  for(let l=1;l<=PER;l++){
+    const k = `${curCh}-${l}`; if(!CAMPAIGN[k]) continue;
+    const a = document.createElement("a"); a.href = href(k, view); a.textContent = l;
+    a.className = "dot" + (has(view,k) ? " done" : k === nextOf(view) ? " cur" : "");
+    a.onmouseenter = ()=>{ document.getElementById("dotInfo").textContent = `${k}　${CAMPAIGN[k].name}`; };
+    dr.appendChild(a);
+  }
+  document.getElementById("tg").onclick = ()=>{ openDots = !openDots; render(); };
+
+  // 其他章節（全部可點）
+  const ch = document.getElementById("chaps"); ch.innerHTML = "";
+  for(let c=1;c<=CHS.length;c++){ if(c===curCh) continue;
+    const r = document.createElement("div"); r.className = "row";
+    r.innerHTML = `<span class="ic">${moji(CHS[c-1].ic)}</span><span class="grow"><b>${CHS[c-1].nm}</b><span class="co">${co(c)}</span></span><span class="small">${chapDone(view,c)}/${PER}</span>`;
+    r.onclick = ()=>{ location.href = href(`${c}-1`, view); }; ch.appendChild(r); }
+}
+document.getElementById("reset").onclick = ()=>{
+  if(!confirm("確定要清除這台裝置上的所有進度嗎？")) return;
+  ["sp_prog","sp_last","sp_cleared","sp_rec_closed"].forEach(k=>localStorage.removeItem(k)); location.reload();
+};
+render();
 </script>
 </body>
 </html>

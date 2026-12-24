@@ -416,6 +416,7 @@ function drawFOV(fovSet){
 // ── 狀態 ──
 let nx=L.ninja.x, ny=L.ninja.y, dir=L.ninja.dir??0, steps=0, over=false;
 const cleared = JSON.parse(localStorage.getItem("sp_cleared")||"[]");
+if(!TEST) localStorage.setItem("sp_last", JSON.stringify({mode:MODE, key:KEY}));
 document.getElementById("lvName").textContent = `CH.${CH}-${LV}　${L.name}`;
 document.getElementById("best").textContent = L.minSteps ?? "–";
 
@@ -548,7 +549,13 @@ function tlog(level, msg){
 }
 function win(){
   over=true; renderCmd();
-  if(!TEST && !cleared.includes(KEY)){ cleared.push(KEY); localStorage.setItem("sp_cleared",JSON.stringify(cleared)); }
+  if(!TEST){
+    let pr = {}; try{ pr = JSON.parse(localStorage.getItem("sp_prog")||"{}")||{}; }catch(e){}
+    if(!Object.keys(pr).length && cleared.length) pr = { play: cleared.slice() };   // 舊存檔搬進遊玩篇
+    pr[MODE] = pr[MODE] || [];
+    if(!pr[MODE].includes(KEY)) pr[MODE].push(KEY);
+    localStorage.setItem("sp_prog", JSON.stringify(pr));
+  }
   const par = L.minSteps!=null ? (steps<=L.minSteps ? "　★ 最短解！" : `　（最短 ${L.minSteps} 步）`) : "";
   const next = TEST ? null : CAMPAIGN[`${CH}-${LV+1}`];
   const btns=[[`${moji("1F504")} 重玩`,()=>location.reload()],["≡ 選單",()=>location.href="index.html"]];
