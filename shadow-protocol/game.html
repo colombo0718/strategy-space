@@ -810,9 +810,9 @@ sysBtn("btnExit",  ()=>{ sysEcho("exit()");  setTimeout(()=>location.href="index
 })();
 // ── 新手小卡：每個週目第一次進來、每個新概念第一次出現，各出現一次；做第一個動作或按 ✕ 就消失；一次最多兩行 ──
 const COACH_MODE = {
-  play:    ["1F579", "一週目 · 遊玩篇", "按一下動作鍵，忍者就走一步。拿到卷軸就過關！"],
-  command: ["1F4DF", "二週目 · 指令篇", "公司限制了連線次數：先把動作排好，再按送出，一次執行。"],
-  script:  ["blockly-blocks", "三週目 · 腳本篇", "公司改成自動巡檢：用積木寫腳本，按 ▶ 讓程式替你行動。"],
+  play:    ["1F579", "遊玩篇", "按一下動作鍵，忍者就走一步。拿到卷軸就過關！"],
+  command: ["1F4DF", "指令篇", "公司限制了連線次數：先把動作排好，再按送出，一次執行。"],
+  script:  ["blockly-blocks", "腳本篇", "公司改成自動巡檢：用積木寫腳本，按 ▶ 讓程式替你行動。"],
 };
 const COACH_CONCEPT = [   // [id, 這一關有沒有出現, 圖示, 一句話]
   ["turn",   ()=>CH===1 && LV===1,        "1F977",    "忍者面向藍色三角。前進＝往面向走一步；左轉、右轉只轉向，不走路。"],
@@ -843,7 +843,7 @@ renderSideCards();
 (function bootTerminal(){
   document.getElementById("scriptLog").innerHTML =
     `<div id="logBody"></div><div class="promptLine"><span class="ps1">ninja@sp:~$ </span><span class="fn">run("</span><span id="typed"></span><span class="cursor"></span><span class="fn">")</span></div>`;
-  const modeName = {play:"一週目 · 遊玩篇", command:"二週目 · 指令篇", script:"三週目 · 腳本篇", ai:"四週目 · 智能篇"}[MODE];
+  const modeName = {play:"遊玩篇", command:"指令篇", script:"腳本篇", ai:"智能篇"}[MODE];
   // 模擬 ssh 登入後的開場訊息（motd）：全是系統訊息，不加時間戳；時間戳留給「真的執行動作」
   const ART = String.raw`
  ____  _   _    _    ____   _____        __

@@ -106,11 +106,11 @@
 </header>
 
 <div class="wrap">
-  <div class="modes" role="radiogroup" aria-label="遊玩週目">
-    <div class="mode active" role="radio" aria-checked="true" tabindex="0" data-mode="play"><img class="moji" src="assets/openmoji/1F579.svg"> 一週目 · 遊玩篇</div>
-    <div class="mode" role="radio" aria-checked="false" tabindex="0" data-mode="command"><img class="moji" src="assets/openmoji/1F4DF.svg"> 二週目 · 指令篇</div>
-    <div class="mode" role="radio" aria-checked="false" tabindex="0" data-mode="script"><img class="moji" src="assets/openmoji/blockly-blocks.svg"> 三週目 · 腳本篇</div>
-    <div class="mode locked" role="radio" aria-checked="false" aria-disabled="true" data-mode="ai" title="尚未開放"><img class="moji" src="assets/openmoji/1F9E0.svg"> 四週目 · 智能篇</div>
+  <div class="modes" role="radiogroup" aria-label="玩法">
+    <div class="mode active" role="radio" aria-checked="true" tabindex="0" data-mode="play"><img class="moji" src="assets/openmoji/1F579.svg"> 遊玩篇</div>
+    <div class="mode" role="radio" aria-checked="false" tabindex="0" data-mode="command"><img class="moji" src="assets/openmoji/1F4DF.svg"> 指令篇</div>
+    <div class="mode" role="radio" aria-checked="false" tabindex="0" data-mode="script"><img class="moji" src="assets/openmoji/blockly-blocks.svg"> 腳本篇</div>
+    <div class="mode locked" role="radio" aria-checked="false" aria-disabled="true" data-mode="ai" title="尚未開放"><img class="moji" src="assets/openmoji/1F9E0.svg"> 智能篇</div>
   </div>
 
   <div id="chaps"></div>
@@ -139,7 +139,7 @@
   </section>
 
   <div class="foot">
-    <div class="big" id="footBig">5 章 × 10 關 · 四個週目</div>
+    <div class="big" id="footBig">5 章 × 10 關 · 四種玩法</div>
     進度存本機瀏覽器。
     <div style="margin-top:8px">遊戲裡的入侵是虛構的。現實中，未經允許進入別人的電腦是違法的。</div>
     <div class="reset"><button id="resetBtn"><img class="moji" src="assets/openmoji/1F9F9.svg"> 清除進度</button></div>
@@ -178,7 +178,7 @@ function chapUnlocked(c){ return UNLOCK_ALL || c===1 || chapCleared(c-1)===PER; 
 const built = (c,l)=> typeof CAMPAIGN!=="undefined" && !!CAMPAIGN[`${c}-${l}`];
 const chapBuilt = c => { for(let l=1;l<=PER;l++) if(built(c,l)) return true; return false; };
 
-document.getElementById("footBig").textContent = `5 章 × 10 關 · 四個週目（目前已開放 ${Object.keys(CAMPAIGN).length} 關）`;
+document.getElementById("footBig").textContent = `5 章 × 10 關 · 四種玩法（目前已開放 ${Object.keys(CAMPAIGN).length} 關）`;
 const box = document.getElementById("chaps");
 CHAPTERS.forEach((ch,ci)=>{
   const c = ci+1, cu = chapUnlocked(c) && chapBuilt(c), n = chapCleared(c);
