@@ -145,9 +145,9 @@
   #missionBody .goal .xy{ color:var(--yellow); font-weight:400; font-size:14px; margin-left:4px }
   /* 指令篇（一週目）：指令列；不顯示 Blockly */
   body[data-mode="command"] #btnRun, body[data-mode="command"] #btnStop,
-  body[data-mode="play"] #btnRun, body[data-mode="play"] #btnStop{ display:none }
-  body[data-mode="command"].hasScript, body[data-mode="play"].hasScript{ grid-template-columns: 340px 1fr }
-  body[data-mode="command"] #blocklyDiv, body[data-mode="play"] #blocklyDiv{ display:none }
+  body[data-mode="play"] #btnRun, body[data-mode="dark"] #btnRun, body[data-mode="play"] #btnStop, body[data-mode="dark"] #btnStop{ display:none }
+  body[data-mode="command"].hasScript, body[data-mode="play"].hasScript, body[data-mode="dark"].hasScript{ grid-template-columns: 340px 1fr }
+  body[data-mode="command"] #blocklyDiv, body[data-mode="play"] #blocklyDiv, body[data-mode="dark"] #blocklyDiv{ display:none }
   #cmdQueue{ display:flex; flex-wrap:wrap; gap:4px; min-height:30px; align-items:center }
   .chip{ display:inline-block; min-width:28px; text-align:center; padding:3px 7px; border:1px solid var(--green-dim); border-radius:6px; color:var(--green); font-size:15px; background:#17191c }
   .chip.run{ border-color:var(--cyan); color:var(--cyan); box-shadow:0 0 8px rgba(0,255,255,.5) }
@@ -160,7 +160,7 @@
   button.key.act{ width:54px; height:50px; padding:0; display:inline-flex; align-items:center; justify-content:center }
   button.key.act img.moji{ width:34px; height:34px; vertical-align:0 }
   .kbGap{ flex:0 0 10px }
-  body[data-mode="script"] .cmdOnly, body[data-mode="ai"] .cmdOnly, body[data-mode="play"] .cmdOnly{ display:none }   /* 退回／送出只有指令篇用得到 */
+  body[data-mode="script"] .cmdOnly, body[data-mode="ai"] .cmdOnly, body[data-mode="play"] .cmdOnly, body[data-mode="dark"] .cmdOnly{ display:none }   /* 退回／送出只有指令篇用得到 */
   .promptLine .fn{ display:none; color:#c8ffe0; white-space:pre }
   body[data-mode="command"] .promptLine .fn{ display:inline }
   #cmdCount{ display:none; color:#7fce9e; font-size:12px; font-family:ui-monospace,monospace }
@@ -174,16 +174,16 @@
   .blocklyText{ fill:#fff !important; }
   .blocklyFlyoutLabelText{ fill:#0f0 !important; }
   .blocklyScrollbarHandle{ fill:#0f0 !important; }
-  @media (max-width:1180px){ body.hasScript{ grid-template-columns:280px 1fr 400px } body[data-mode="command"].hasScript, body[data-mode="play"].hasScript{ grid-template-columns:300px 1fr } }
+  @media (max-width:1180px){ body.hasScript{ grid-template-columns:280px 1fr 400px } body[data-mode="command"].hasScript, body[data-mode="play"].hasScript, body[data-mode="dark"].hasScript{ grid-template-columns:300px 1fr } }
   /* ══ 手機／窄螢幕（直立）：地圖 → 終端機 → 按鈕，由上而下；左欄資訊都改由終端機指令取得，所以整欄隱藏 ══ */
   button{ touch-action:manipulation }
   @media (max-width:820px){
-    body.hasScript, body[data-mode="command"].hasScript, body[data-mode="play"].hasScript{ display:flex; flex-direction:column; align-items:stretch; height:auto; min-height:100dvh; padding:8px; gap:8px; overflow-y:auto }
+    body.hasScript, body[data-mode="command"].hasScript, body[data-mode="play"].hasScript, body[data-mode="dark"].hasScript{ display:flex; flex-direction:column; align-items:stretch; height:auto; min-height:100dvh; padding:8px; gap:8px; overflow-y:auto }
     .side{ display:none }
     .panel{ padding:8px }
     .center{ height:calc(100dvh - 16px); min-height:540px; flex:0 0 auto; grid-template-rows:auto 1fr auto }
     #blocklyDiv{ height:80vh; min-height:420px; flex:0 0 auto }
-    body[data-mode="command"] #blocklyDiv, body[data-mode="play"] #blocklyDiv{ display:none }
+    body[data-mode="command"] #blocklyDiv, body[data-mode="play"] #blocklyDiv, body[data-mode="dark"] #blocklyDiv{ display:none }
     #banner .big{ font-size:28px; letter-spacing:2px }
     #scriptLog.panel{ font-size:12.5px }
     .kbLabel{ width:2.4em }
@@ -208,6 +208,7 @@
 <script src="campaign.js"></script>
 <script src="js/engine.js"></script>
 <script src="js/story.js"></script>
+<script src="js/dark.js"></script>
 </head>
 <body class="hasScript">
   <div class="panel side">
@@ -282,9 +283,11 @@
 const q = new URLSearchParams(location.search);
 const TEST = q.get("test")==="1";
 const CH = +(q.get("ch")||1), LV = +(q.get("lv")||1);
-const MODE = ["play","command","script","ai"].includes(q.get("mode")) ? q.get("mode") : "play";   // play＝一週目 遊玩篇（按了就動）／command＝二週目 指令篇／script＝三週目 腳本篇／ai＝四週目
+const MODE = ["play","command","dark","script","ai"].includes(q.get("mode")) ? q.get("mode") : "play";   // play＝一週目 遊玩篇（按了就動）／command＝二週目 指令篇／script＝三週目 腳本篇／ai＝四週目
 document.body.dataset.mode = MODE;
+const DARK = MODE==="dark";   // 摸黑篇：操作同遊玩篇，但地圖只露出「探測表裡有的格子」
 const KEY = TEST ? "test" : `${CH}-${LV}`;
+const IS_FIRST = DARK ? ((DARK_PERM[CH]||[])[0]===LV) : LV===1;   // 這章的第一關（摸黑篇用打亂後的順序）
 let L = null;
 if(TEST){ try{ L = JSON.parse(localStorage.getItem("sp_testlevel")); }catch(e){} }
 else L = (typeof CAMPAIGN!=="undefined") ? CAMPAIGN[KEY] : null;
@@ -346,9 +349,9 @@ if(window.ResizeObserver) new ResizeObserver(fitStage).observe(document.querySel
 fitStage();
 const gridL=new Konva.Layer({listening:false}), lightL=new Konva.Layer({listening:false});
 const propsL=new Konva.Layer({listening:false}), unitL=new Konva.Layer({listening:false});
-const fovOutlineL=new Konva.Layer({listening:false});
+const fovOutlineL=new Konva.Layer({listening:false}), darkL=new Konva.Layer({listening:false});
 const cursorL=new Konva.Layer({listening:false});
-stage.add(gridL,lightL,propsL,unitL,fovOutlineL,cursorL);
+stage.add(gridL,lightL,propsL,darkL,unitL,fovOutlineL,cursorL);
 
 // ── OpenMoji 圖示（版權+跨裝置一致性考量，不吃系統 emoji 字型，統一用同一套向量圖）──
 const OPENMOJI_CODES = { ninja:"1F977", wall:"1F9F1", bulb:"1F4A1", data:"1F4DC", exit:"1F6AA", key:"1F511", lock:"1F512", packet:"shuriken" };
@@ -417,7 +420,7 @@ function drawFOV(fovSet){
 let nx=L.ninja.x, ny=L.ninja.y, dir=L.ninja.dir??0, steps=0, over=false;
 const cleared = JSON.parse(localStorage.getItem("sp_cleared")||"[]");
 if(!TEST) localStorage.setItem("sp_last", JSON.stringify({mode:MODE, key:KEY}));
-document.getElementById("lvName").textContent = `CH.${CH}-${LV}　${L.name}`;
+document.getElementById("lvName").textContent = DARK ? `摸黑篇　第 ${DARK_ORDER.indexOf(KEY)+1} 關` : `CH.${CH}-${LV}　${L.name}`;
 document.getElementById("best").textContent = L.minSteps ?? "–";
 
 let curFov = new Set();
@@ -519,8 +522,20 @@ function drawNinja(){
     fill:"#0ff",rotation:{0:90,2:180,4:270,6:0}[dir]??90,shadowColor:"#0ff",shadowBlur:3}));
   unitL.draw();
   const fov = computeFOV(nx, ny, dirToDeg[dir]??0, FOV_ANGLE, FOV_RANGE);
-  drawFOV(fov);
+  if(DARK){ fovOutlineL.destroyChildren(); fovOutlineL.draw(); } else drawFOV(fov);
   curFov = fov; renderObs();
+  if(DARK) drawDark(fov);
+}
+// ── 摸黑篇：除了「探測表裡有的格子」（自己、夜視前左右、視野內有光的格子），其他全部蓋黑 ──
+let curVisible = new Set();
+function drawDark(fov){
+  curVisible = new Set([nx+","+ny]);
+  computeNV().forEach(c=>{ if(!c.oob) curVisible.add(c.x+","+c.y); });
+  fov.forEach(k=>{ const [x,y]=k.split(",").map(Number); if(viewLit(x,y)) curVisible.add(k); });
+  darkL.destroyChildren();
+  if(!over) for(let y=0;y<ROWS;y++) for(let x=0;x<COLS;x++)
+    if(!curVisible.has(x+","+y)) darkL.add(new Konva.Rect({x:x*CELL,y:y*CELL,width:CELL,height:CELL,fill:"#06080a",stroke:"#0d1410",strokeWidth:1,listening:false}));
+  darkL.draw();   // 通關或失敗（over）時整張地圖亮起來，讓玩家看到剛才的真相
 }
 drawNinja();
 updateInv();
@@ -548,7 +563,7 @@ function tlog(level, msg){
   if(level==="ERROR") flashLog("flashErr");
 }
 function win(){
-  over=true; renderCmd();
+  over=true; renderCmd(); if(DARK) drawDark(curFov);
   if(!TEST){
     let pr = {}; try{ pr = JSON.parse(localStorage.getItem("sp_prog")||"{}")||{}; }catch(e){}
     if(!Object.keys(pr).length && cleared.length) pr = { play: cleared.slice() };   // 舊存檔搬進遊玩篇
@@ -557,17 +572,18 @@ function win(){
     localStorage.setItem("sp_prog", JSON.stringify(pr));
   }
   const par = L.minSteps!=null ? (steps<=L.minSteps ? "　★ 最短解！" : `　（最短 ${L.minSteps} 步）`) : "";
-  const next = TEST ? null : CAMPAIGN[`${CH}-${LV+1}`];
+  const nextKey = TEST ? null : (DARK ? DARK_ORDER[DARK_ORDER.indexOf(KEY)+1] : `${CH}-${LV+1}`);
+  const next = nextKey ? CAMPAIGN[nextKey] : null;
   const btns=[[`${moji("1F504")} 重玩`,()=>location.reload()],["≡ 選單",()=>location.href="index.html"]];
-  if(next) btns.unshift(["下一關 →",()=>location.href=`game.html?ch=${CH}&lv=${LV+1}&mode=${MODE}`]);
+  if(next) btns.unshift(["下一關 →",()=>{ const [c,l]=nextKey.split("-"); location.href=`game.html?ch=${c}&lv=${l}&mode=${MODE}`; }]);
   tlog("OK", `取得 機密卷軸 (${L.data[0].x},${L.data[0].y})`);
   tlog("OK", "資料外傳完成");
   tplain('────────  MISSION COMPLETE  ────────', "ok");
   tplain(`步數 ${steps}${L.minSteps!=null ? `（最短 ${L.minSteps}${steps<=L.minSteps ? " ★" : ""}）` : ""}${MODE==="command" ? `　指令 ${sends} 次` : ""}　警告 ${warnCount} 次`, "out");
   tplain("Connection to target closed.", "sys"); flashLog("flashOk");
-  show("win", `取得機密卷軸！步數 ${steps}${par}${MODE==="command" ? `　指令 ${sends} 次` : ""}`, btns);
+  show("win", `取得機密卷軸！步數 ${steps}${par}${DARK ? `　（原來是 ${KEY}「${L.name}」）` : ""}${MODE==="command" ? `　指令 ${sends} 次` : ""}`, btns);
 }
-function lose(){ over=true; renderCmd(); tlog("ERROR", `偵測到入侵：踏入監控範圍 (${nx},${ny})`); tlog("ERROR", "連線遭中斷：Connection reset by peer"); show("lose","踏入掃描光區、行蹤暴露",[[`${moji("1F504")} 重來`,()=>location.reload()],["≡ 選單",()=>location.href="index.html"]]); }
+function lose(){ over=true; renderCmd(); if(DARK) drawDark(curFov); tlog("ERROR", `偵測到入侵：踏入監控範圍 (${nx},${ny})`); tlog("ERROR", "連線遭中斷：Connection reset by peer"); show("lose","踏入掃描光區、行蹤暴露",[[`${moji("1F504")} 重來`,()=>location.reload()],["≡ 選單",()=>location.href="index.html"]]); }
 
 // dir(0/2/4/6=E/S/W/N，每步90°) 轉向量
 const DIRVEC = {0:[1,0], 2:[0,1], 4:[-1,0], 6:[0,-1]};
@@ -705,10 +721,10 @@ function showHelp(){
   logMsg(`<span class="ps1">${PS1}</span>help()`, "cmd");
   const rows = MODE==="command"
     ? ['run("AWWD")　按動作鍵把動作排進指令，按「送出」（或 Enter）一次執行','退回＝刪掉最後一個動作（Backspace）　送出後不能中途停下','動作：W 前進　A 左轉　D 右轉　S 破壞']
-    : MODE==="play"
+    : (MODE==="play" || DARK)
     ? ['run("W")　按動作鍵就立刻執行（也可用鍵盤 W A D S）','動作：W 前進　A 左轉　D 右轉　S 破壞']
     : ['run("W")　按動作鍵就立刻執行（也可用鍵盤 W A D S）','右邊積木可寫腳本，按「執行腳本」','動作：W 前進　A 左轉　D 右轉　S 破壞'];
-  rows.concat(["青框＝視野　深青＝夜視　踩到有光的格子就失敗",(MODE==="play" ? "系統：info(x,y) story() mission() status() clear() reset() exit()" : "系統：intel() list() info(x,y) story() mission() status() clear() reset() exit()"),"點地圖格子＝info(x,y)"]).forEach(r=>logMsg(`<span class="plain">${r}</span>`,"out"));   // 系統說明：不加時間戳（時間戳只給「真的執行動作」）
+  rows.concat([(DARK ? "地圖是黑的：只看得到探測表裡的格子（list()）　踩到有光的格子就失敗" : "青框＝視野　深青＝夜視　踩到有光的格子就失敗"),(MODE==="play" ? "系統：info(x,y) story() mission() status() clear() reset() exit()" : "系統：intel() list() info(x,y) story() mission() status() clear() reset() exit()"),"點地圖格子＝info(x,y)"]).forEach(r=>logMsg(`<span class="plain">${r}</span>`,"out"));   // 系統說明：不加時間戳（時間戳只給「真的執行動作」）
   const b=document.getElementById("scriptLog"); b.scrollTop=b.scrollHeight;
 }
 document.getElementById("btnHelp").addEventListener("click", ()=>{ document.getElementById("btnHelp").blur(); showHelp(); });
@@ -727,13 +743,14 @@ function cmdInfo(x,y){
 // ── 劇情／任務：左欄兩張卡與 story()／mission() 指令共用同一份內容 ──
 const CH_INFO = (typeof STORY!=="undefined" && STORY.chapters[CH]) || null;
 const ROUND_LINE = (typeof STORY!=="undefined" && STORY.rounds && STORY.rounds[MODE] && CH_INFO) ? STORY.rounds[MODE].replace("{company}", CH_INFO.company) : "";
-const STORY_TEXT = (LV===1 && ROUND_LINE) ? ROUND_LINE : ((typeof STORY!=="undefined" && STORY.levels[KEY]) || L.hint || "");   // 二週目以後的第 1 關：公司沒記取教訓又回來了
+const STORY_TEXT = (IS_FIRST && ROUND_LINE) ? ROUND_LINE : ((typeof STORY!=="undefined" && STORY.levels[KEY]) || L.hint || "");   // 二週目以後的第 1 關：公司沒記取教訓又回來了
 function missionRows(html){
   const xy = MODE!=="play" ? `　(${L.data[0].x},${L.data[0].y})` : "";
   const rows = [["目標", (html ? `取走地圖上的 ${moji("1F4DC")} 機密卷軸（證據）` : "取走地圖上的機密卷軸（證據）") + xy]];
   if(L.bulbs.length) rows.push(["規則","別踩有光的格子，被光照到就被發現了"]);
   if(L.locks.length) rows.push(["規則","撿到鑰匙會自動帶著，同色的門鎖就能通過"]);
   if((L.tools.packet||0)>0) rows.push(["規則",`有 ${L.tools.packet} 個惡意封包：「破壞」會癱瘓正前方 ${PACKET_RANGE} 格內第一盞燈`]);
+  if(DARK) rows.push(["規則","地圖是黑的：只看得到探測表裡的格子（用 list() 或左邊的探測卡看）"]);
   if(MODE==="command" && SENDS_LIMIT!==null) rows.push(["規則",`指令最多送出 ${SENDS_LIMIT} 次（輸了可以再來）`]);
   const how = MODE==="command" ? `按動作鍵排好動作，再按 ${html ? moji("1F4E4") : "送出"} 一次執行`
             : MODE==="script"  ? `用右邊的積木寫腳本，按 ${html ? moji("25B6") : "執行"}`
@@ -745,13 +762,14 @@ function missionRows(html){
 function renderSideCards(){
   document.getElementById("storyHead").textContent = CH_INFO ? CH_INFO.company : "";
   let h = STORY_TEXT ? `<div>${STORY_TEXT}</div>` : `<div class="none">（這一關沒有劇情）</div>`;
-  if(LV===1 && typeof STORY!=="undefined") h += `<div class="rules"><b>俠盜三行規</b><ol>${STORY.rules.map(r=>`<li>${r}</li>`).join("")}</ol></div>`;
+  if(IS_FIRST && typeof STORY!=="undefined") h += `<div class="rules"><b>俠盜三行規</b><ol>${STORY.rules.map(r=>`<li>${r}</li>`).join("")}</ol></div>`;
   document.getElementById("storyBody").innerHTML = h;
   // 任務卡（精簡版）：一行目標＋幾個圖示規則；提示預設收起來，卡關一陣子才閃爍提醒；詳細版用 mission()
   const rules = [];
   if(L.bulbs.length) rules.push(`${moji("1F315")} 別踩有光的格子`);
   if(L.locks.length) rules.push(`${moji("1F511")}→${moji("1F512")} 同色鑰匙開門`);
   if((L.tools.packet||0)>0) rules.push(`${moji("shuriken")} 破壞燈泡 ×${L.tools.packet}`);
+  if(DARK) rules.push(`${moji("1F648")} 只看得到探測表裡的格子`);
   if(MODE==="command" && SENDS_LIMIT!==null) rules.push(`${moji("1F4E4")} 最多送出 ${SENDS_LIMIT} 次`);
   document.getElementById("missionBody").innerHTML =
     `<div class="goal">${moji("1F4DC")} 取走卷軸${MODE!=="play" ? `<span class="xy">(${L.data[0].x},${L.data[0].y})</span>` : ""}</div>` + rules.map(r=>`<div class="rl">${r}</div>`).join("") +
@@ -767,7 +785,7 @@ function renderSideCards(){
 function cmdStory(){
   sysEcho("story()");
   sysOut([`[匿名線人] ${STORY_TEXT || "（這一關沒有劇情）"}`], "ok");
-  if(LV===1 && typeof STORY!=="undefined") sysOut(["俠盜三行規：" + STORY.rules.map((r,i)=>`${i+1}. ${r}`).join("　")], "sys");
+  if(IS_FIRST && typeof STORY!=="undefined") sysOut(["俠盜三行規：" + STORY.rules.map((r,i)=>`${i+1}. ${r}`).join("　")], "sys");
 }
 function cmdMission(){
   sysEcho("mission()");
@@ -819,6 +837,7 @@ sysBtn("btnExit",  ()=>{ sysEcho("exit()");  setTimeout(()=>location.href="index
 const COACH_MODE = {
   play:    ["1F579", "遊玩篇", "按一下動作鍵，忍者就走一步。拿到卷軸就過關！"],
   command: ["1F4DF", "指令篇", "公司限制了連線次數：先把動作排好，再按送出，一次執行。"],
+  dark:    ["1F648", "摸黑篇", "地圖是黑的：只看得到忍者感覺到的格子，看左邊的探測卡。腳本和 AI 拿到的就是這份資料。"],
   script:  ["blockly-blocks", "腳本篇", "公司改成自動巡檢：用積木寫腳本，按 ▶ 讓程式替你行動。"],
 };
 const COACH_CONCEPT = [   // [id, 這一關有沒有出現, 圖示, 一句話]
@@ -847,10 +866,11 @@ const COACH_CONCEPT = [   // [id, 這一關有沒有出現, 圖示, 一句話]
 if(!((L.tools.packet||0)>0)) document.querySelectorAll(".shootBtn").forEach(b=>{ b.hidden = true; });   // 這一關沒有封包：不顯示「破壞」鈕
 // ── 終端機開機：標題、關卡、模式，最後留一個閃爍的提示符 ──
 renderSideCards();
+if(DARK) document.getElementById("obs").open = true;
 (function bootTerminal(){
   document.getElementById("scriptLog").innerHTML =
     `<div id="logBody"></div><div class="promptLine"><span class="ps1">ninja@sp:~$ </span><span class="fn">run("</span><span id="typed"></span><span class="cursor"></span><span class="fn">")</span></div>`;
-  const modeName = {play:"遊玩篇", command:"指令篇", script:"腳本篇", ai:"智能篇"}[MODE];
+  const modeName = {play:"遊玩篇", command:"指令篇", dark:"摸黑篇", script:"腳本篇", ai:"智能篇"}[MODE];
   // 模擬 ssh 登入後的開場訊息（motd）：全是系統訊息，不加時間戳；時間戳留給「真的執行動作」
   const ART = String.raw`
  ____  _   _    _    ____   _____        __
@@ -860,13 +880,13 @@ renderSideCards();
 |____/|_| |_/_/   \_\____/ \___/  \_/\_/`.split("\n").slice(1);
   const plain = (t,c)=> logMsg(`<span class="${c||"sys"}">${t||"&nbsp;"}</span>`);
   const noSide = matchMedia("(max-width:820px)").matches;   // 手機直立：沒有左欄，劇情與任務要印在終端機
-  if(LV===1){ ART.forEach(r=>logMsg(`<span class="sys">${r}</span>`)); plain(""); }          // 標題畫面只在每章第 1 關出現
+  if(IS_FIRST){ ART.forEach(r=>logMsg(`<span class="sys">${r}</span>`)); plain(""); }          // 標題畫面只在每章第 1 關出現
   plain(`Connecting to srv-${CH}-${LV}.corp.local ... connected.`);
-  if(LV===1) plain("WARNING: Authorized access only. Activity is monitored.", "warn");   // 這是「目標主機」的警告，不是我們的歡迎詞
+  if(IS_FIRST) plain("WARNING: Authorized access only. Activity is monitored.", "warn");   // 這是「目標主機」的警告，不是我們的歡迎詞
   if(noSide){
     plain("");
     if(STORY_TEXT) plain(`[匿名線人] ${STORY_TEXT}`, "ok");
-    if(LV===1 && typeof STORY!=="undefined") plain(`[行規] ${STORY.rules.join("；")}。`);
+    if(IS_FIRST && typeof STORY!=="undefined") plain(`[行規] ${STORY.rules.join("；")}。`);
     plain(`[任務] 取走卷軸${L.bulbs.length ? "，別踩有光的格子" : ""}　（mission() 看詳細）`);
   }
   plain("");
@@ -879,6 +899,7 @@ function getCellFromPointer(pos){ return {x:Math.floor(pos.x/CELL), y:Math.floor
 let hoverRect=null, selectRect=null;
 
 function describeCell(x,y){
+  if(DARK && !over && !curVisible.has(x+","+y)) return { icon:"·", title:"（看不到）", desc:"摸黑篇只看得到忍者感覺到的格子（探測表裡有的）。" };
   if(isWall(x,y)) return { icon:moji("1F9F1"), title:"防火牆 Firewall",
     desc:"阻擋通行、也阻擋光線穿透。對應資安世界的防火牆：擋下未授權的存取路徑，也讓牆後區域不在監控範圍內。" };
   if(x===nx && y===ny) return { icon:moji("1F977"), title:"滲透程式（你自己）",

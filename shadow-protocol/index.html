@@ -37,7 +37,7 @@
   /* 三種玩法 */
   .sec{ font-size:13px; color:#7fce9e; margin:20px 0 8px; letter-spacing:1px }
   .modes{ display:flex; gap:10px; flex-wrap:wrap }
-  .mode{ flex:1 1 200px; background:#202327; border:1px solid var(--green-dim); border-radius:12px; padding:12px 14px; cursor:pointer; position:relative; text-align:left; color:var(--mint) }
+  .mode{ flex:1 1 150px; background:#202327; border:1px solid var(--green-dim); border-radius:12px; padding:12px 14px; cursor:pointer; position:relative; text-align:left; color:var(--mint) }
   .mode:hover{ border-color:var(--green) }
   .mode.on{ border-color:var(--green); box-shadow:0 0 14px rgba(0,255,0,.3); background:#17261c }
   .mode .nm{ font-size:16px; font-weight:700; display:flex; align-items:center; gap:6px }
@@ -119,12 +119,14 @@
 
 <script src="campaign.js"></script>
 <script src="js/story.js"></script>
+<script src="js/dark.js"></script>
 <script>
 const moji = c => `<img class="moji" src="assets/openmoji/${c}.svg" alt="">`;
 const ORDER = Object.keys(CAMPAIGN), PER = 10, TOTAL = ORDER.length;
 const MODES = [
   { id:"play",    name:"遊玩篇", ic:"1F579",          ds:"按一下，走一步" },
   { id:"command", name:"指令篇", ic:"1F4DF",          ds:"先排好動作，再一起送出" },
+  { id:"dark",    name:"摸黑篇", ic:"1F648",          ds:"地圖是黑的，只看得到感覺到的" },
   { id:"script",  name:"腳本篇", ic:"blockly-blocks", ds:"用積木讓忍者自己走" },
 ];
 const CHS = [{ic:"1F511",nm:"越牆盜鑰"},{ic:"1F4A1",nm:"光網與干擾器"}];
@@ -144,7 +146,10 @@ let view = S.last, openDots = false, recClosed = localStorage.getItem("sp_rec_cl
 const co = c => (STORY.chapters[c] && STORY.chapters[c].company) || "";
 const has = (m,k) => (S.p[m] || []).includes(k);
 const pOf = m => ORDER.filter(k => has(m,k)).length;
-const nextOf = m => ORDER.find(k => !has(m,k)) || null;
+const seqOf = m => m==="dark" ? DARK_ORDER : ORDER;
+const nextOf = m => seqOf(m).find(k => !has(m,k)) || null;
+const firstOf = m => seqOf(m)[0];
+const lvLabel = (k,m) => m==="dark" ? `第 ${DARK_ORDER.indexOf(k)+1} 關` : `${k}　${CAMPAIGN[k].name}`;
 const href = (k,m) => { const [c,l] = k.split("-"); return `game.html?ch=${c}&lv=${l}&mode=${m}`; };
 const chapDone = (m,c) => { let n = 0; for(let l=1;l<=PER;l++) if(has(m,`${c}-${l}`)) n++; return n; };
 
@@ -154,9 +159,9 @@ function render(){
   const cont = document.getElementById("cont");
   if(nk){
     cont.href = href(nk, m);
-    cont.innerHTML = `<span class="play">${moji("25B6")}</span><span><div class="t1">${i===0 ? "開始" : "繼續"}　${nk}　${CAMPAIGN[nk].name}</div><div class="t2">${md.name}　·　${co(+nk[0])}</div></span>`;
+    cont.innerHTML = `<span class="play">${moji("25B6")}</span><span><div class="t1">${i===0 ? "開始" : "繼續"}　${lvLabel(nk,m)}</div><div class="t2">${md.name}　·　${co(+nk[0])}</div></span>`;
   } else {
-    cont.href = href("1-1", m);
+    cont.href = href(firstOf(m), m);
     cont.innerHTML = `<span class="play">${moji("2B50")}</span><span><div class="t1">${md.name}全部過關！</div><div class="t2">點這裡重新挑戰，或在下面選別的玩法</div></span>`;
   }
 
@@ -165,7 +170,7 @@ function render(){
   for(let k=1;k<MODES.length;k++){
     if(!recClosed && chapDone(MODES[k-1].id,1) >= PER && pOf(MODES[k].id) === 0){
       const line = STORY.rounds[MODES[k].id].replace("{company}", co(1));
-      rec.innerHTML = `<div class="rec"><button class="x" aria-label="關閉">✕</button><b>下一步：換個方式再玩一次</b><br>${line}<br><a href="${href("1-1", MODES[k].id)}">試試${MODES[k].name}</a></div>`;
+      rec.innerHTML = `<div class="rec"><button class="x" aria-label="關閉">✕</button><b>下一步：換個方式再玩一次</b><br>${line}<br><a href="${href(firstOf(MODES[k].id), MODES[k].id)}">試試${MODES[k].name}</a></div>`;
       rec.querySelector(".x").onclick = ()=>{ recClosed = true; localStorage.setItem("sp_rec_closed","1"); render(); };
       break;
     }
@@ -190,10 +195,10 @@ function render(){
     <div class="dots ${openDots ? "open" : ""}"><div class="dotrow" id="dots"></div><div id="dotInfo">&nbsp;</div></div>`;
   const dr = cur.querySelector("#dots");
   for(let l=1;l<=PER;l++){
-    const k = `${curCh}-${l}`; if(!CAMPAIGN[k]) continue;
+    const k = view==="dark" ? `${curCh}-${(DARK_PERM[curCh]||[])[l-1]}` : `${curCh}-${l}`; if(!CAMPAIGN[k]) continue;
     const a = document.createElement("a"); a.href = href(k, view); a.textContent = l;
     a.className = "dot" + (has(view,k) ? " done" : k === nextOf(view) ? " cur" : "");
-    a.onmouseenter = ()=>{ document.getElementById("dotInfo").textContent = `${k}　${CAMPAIGN[k].name}`; };
+    a.onmouseenter = ()=>{ document.getElementById("dotInfo").textContent = lvLabel(k, view); };
     dr.appendChild(a);
   }
   document.getElementById("tg").onclick = ()=>{ openDots = !openDots; render(); };
@@ -203,7 +208,7 @@ function render(){
   for(let c=1;c<=CHS.length;c++){ if(c===curCh) continue;
     const r = document.createElement("div"); r.className = "row";
     r.innerHTML = `<span class="ic">${moji(CHS[c-1].ic)}</span><span class="grow"><b>${CHS[c-1].nm}</b><span class="co">${co(c)}</span></span><span class="small">${chapDone(view,c)}/${PER}</span>`;
-    r.onclick = ()=>{ location.href = href(`${c}-1`, view); }; ch.appendChild(r); }
+    r.onclick = ()=>{ location.href = href(view==="dark" ? `${c}-${DARK_PERM[c][0]}` : `${c}-1`, view); }; ch.appendChild(r); }
 }
 document.getElementById("reset").onclick = ()=>{
   if(!confirm("確定要清除這台裝置上的所有進度嗎？")) return;
