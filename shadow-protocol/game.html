@@ -528,13 +528,19 @@ function drawNinja(){
 }
 // ── 摸黑篇：除了「探測表裡有的格子」（自己、夜視前左右、視野內有光的格子），其他全部蓋黑 ──
 let curVisible = new Set();
+const seenSet = new Set();   // 戰爭迷霧：看過的格子（只存這一局）。現在看得到＝亮；看過但現在看不到＝暗暗的記憶；沒看過＝全黑
 function drawDark(fov){
   curVisible = new Set([nx+","+ny]);
   computeNV().forEach(c=>{ if(!c.oob) curVisible.add(c.x+","+c.y); });
   fov.forEach(k=>{ const [x,y]=k.split(",").map(Number); if(viewLit(x,y)) curVisible.add(k); });
+  curVisible.forEach(k=>seenSet.add(k));
   darkL.destroyChildren();
-  if(!over) for(let y=0;y<ROWS;y++) for(let x=0;x<COLS;x++)
-    if(!curVisible.has(x+","+y)) darkL.add(new Konva.Rect({x:x*CELL,y:y*CELL,width:CELL,height:CELL,fill:"#06080a",stroke:"#0d1410",strokeWidth:1,listening:false}));
+  if(!over) for(let y=0;y<ROWS;y++) for(let x=0;x<COLS;x++){
+    const k = x+","+y; if(curVisible.has(k)) continue;
+    darkL.add(seenSet.has(k)
+      ? new Konva.Rect({x:x*CELL,y:y*CELL,width:CELL,height:CELL,fill:"rgba(6,8,10,0.5)",listening:false})
+      : new Konva.Rect({x:x*CELL,y:y*CELL,width:CELL,height:CELL,fill:"#06080a",stroke:"#0d1410",strokeWidth:1,listening:false}));
+  }
   darkL.draw();   // 通關或失敗（over）時整張地圖亮起來，讓玩家看到剛才的真相
 }
 drawNinja();
@@ -724,7 +730,7 @@ function showHelp(){
     : (MODE==="play" || DARK)
     ? ['run("W")　按動作鍵就立刻執行（也可用鍵盤 W A D S）','動作：W 前進　A 左轉　D 右轉　S 破壞']
     : ['run("W")　按動作鍵就立刻執行（也可用鍵盤 W A D S）','右邊積木可寫腳本，按「執行腳本」','動作：W 前進　A 左轉　D 右轉　S 破壞'];
-  rows.concat([(DARK ? "地圖是黑的：只看得到探測表裡的格子（list()）　踩到有光的格子就失敗" : "青框＝視野　深青＝夜視　踩到有光的格子就失敗"),(MODE==="play" ? "系統：info(x,y) story() mission() status() clear() reset() exit()" : "系統：intel() list() info(x,y) story() mission() status() clear() reset() exit()"),"點地圖格子＝info(x,y)"]).forEach(r=>logMsg(`<span class="plain">${r}</span>`,"out"));   // 系統說明：不加時間戳（時間戳只給「真的執行動作」）
+  rows.concat([(DARK ? "地圖是黑的：只看得到探測表裡的格子（list()），看過的地方會暗暗留著　踩到有光的格子就失敗" : "青框＝視野　深青＝夜視　踩到有光的格子就失敗"),(MODE==="play" ? "系統：info(x,y) story() mission() status() clear() reset() exit()" : "系統：intel() list() info(x,y) story() mission() status() clear() reset() exit()"),"點地圖格子＝info(x,y)"]).forEach(r=>logMsg(`<span class="plain">${r}</span>`,"out"));   // 系統說明：不加時間戳（時間戳只給「真的執行動作」）
   const b=document.getElementById("scriptLog"); b.scrollTop=b.scrollHeight;
 }
 document.getElementById("btnHelp").addEventListener("click", ()=>{ document.getElementById("btnHelp").blur(); showHelp(); });
@@ -837,7 +843,7 @@ sysBtn("btnExit",  ()=>{ sysEcho("exit()");  setTimeout(()=>location.href="index
 const COACH_MODE = {
   play:    ["1F579", "遊玩篇", "按一下動作鍵，忍者就走一步。拿到卷軸就過關！"],
   command: ["1F4DF", "指令篇", "公司限制了連線次數：先把動作排好，再按送出，一次執行。"],
-  dark:    ["1F648", "摸黑篇", "地圖是黑的：只看得到忍者感覺到的格子，看左邊的探測卡。腳本和 AI 拿到的就是這份資料。"],
+  dark:    ["1F648", "摸黑篇", "地圖是黑的：只看得到忍者感覺到的格子，看過的地方會暗暗留著。左邊的探測卡是腳本和 AI 此刻拿到的資料。"],
   script:  ["blockly-blocks", "腳本篇", "公司改成自動巡檢：用積木寫腳本，按 ▶ 讓程式替你行動。"],
 };
 const COACH_CONCEPT = [   // [id, 這一關有沒有出現, 圖示, 一句話]
@@ -899,7 +905,7 @@ function getCellFromPointer(pos){ return {x:Math.floor(pos.x/CELL), y:Math.floor
 let hoverRect=null, selectRect=null;
 
 function describeCell(x,y){
-  if(DARK && !over && !curVisible.has(x+","+y)) return { icon:"·", title:"（看不到）", desc:"摸黑篇只看得到忍者感覺到的格子（探測表裡有的）。" };
+  if(DARK && !over && !curVisible.has(x+","+y) && !seenSet.has(x+","+y)) return { icon:"·", title:"（看不到）", desc:"摸黑篇只看得到忍者感覺到的格子（探測表裡有的），看過的地方會留下暗暗的記憶。" };
   if(isWall(x,y)) return { icon:moji("1F9F1"), title:"防火牆 Firewall",
     desc:"阻擋通行、也阻擋光線穿透。對應資安世界的防火牆：擋下未授權的存取路徑，也讓牆後區域不在監控範圍內。" };
   if(x===nx && y===ny) return { icon:moji("1F977"), title:"滲透程式（你自己）",
